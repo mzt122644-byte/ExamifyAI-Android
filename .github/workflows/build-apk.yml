@@ -1,6 +1,6 @@
 name: Build Examify AI APK
 
-on:
+'on':
 workflow_dispatch:
 push:
 branches:
