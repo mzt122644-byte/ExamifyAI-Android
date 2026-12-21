@@ -47,6 +47,7 @@ public class NativeHomeActivity extends Activity {
     private int backgroundColor = Color.rgb(15, 23, 42);
     private int cardColor = Color.rgb(30, 41, 59);
     private int textColor = Color.WHITE;
+    private String currentUserId = "";
 
     private boolean darkMode = true;
     private boolean arabicMode = false;
