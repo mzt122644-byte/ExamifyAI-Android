@@ -232,6 +232,10 @@ if (title.contains("Text")) {
     card.setOnClickListener(v -> showResults());
     card.setClickable(true);
     }
+    if (title.contains("Quiz History")) {
+    card.setOnClickListener(v -> showHistory());
+    card.setClickable(true);
+    }
     LinearLayout.LayoutParams params =
             new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
