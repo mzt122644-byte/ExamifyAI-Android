@@ -169,6 +169,13 @@ private void showTextDialog() {
             .setNegativeButton("Cancel", null)
             .show();
 }
+ private void showResults() {
+    new AlertDialog.Builder(this)
+            .setTitle("📊 My Results")
+            .setMessage("Your quiz results will appear here.\n\nNo results available yet.")
+            .setPositiveButton("OK", null)
+            .show();
+    }
 private void addSectionTitle(LinearLayout layout, String title) {
     TextView text = new TextView(this);
     text.setText(title);
