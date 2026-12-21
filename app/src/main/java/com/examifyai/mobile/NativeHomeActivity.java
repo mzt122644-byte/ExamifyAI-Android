@@ -182,7 +182,10 @@ private void addActionCard(LinearLayout layout,
         card.setOnClickListener(v -> openPdfPicker());
         card.setClickable(true);
     }
-
+if (title.contains("Text")) {
+    card.setOnClickListener(v -> showTextDialog());
+    card.setClickable(true);
+}
     LinearLayout.LayoutParams params =
             new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
