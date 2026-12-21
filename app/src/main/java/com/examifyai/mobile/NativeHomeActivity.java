@@ -176,6 +176,13 @@ private void showTextDialog() {
             .setPositiveButton("OK", null)
             .show();
     }
+    private void showHistory() {
+    new AlertDialog.Builder(this)
+            .setTitle("📜 Quiz History")
+            .setMessage("Your previous quizzes will appear here.\n\nNo quiz history available yet.")
+            .setPositiveButton("OK", null)
+            .show();
+    }
 private void addSectionTitle(LinearLayout layout, String title) {
     TextView text = new TextView(this);
     text.setText(title);
