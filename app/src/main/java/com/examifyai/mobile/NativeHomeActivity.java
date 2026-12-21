@@ -611,3 +611,563 @@ public class NativeHomeActivity extends Activity {
         }
 
         currentQuestions
+private void showQuizScore() {
+    int total = questions.length();
+    int score = 0;
+
+    JSONArray review = new JSONArray();
+    JSONArray mistakes = new JSONArray();
+
+    for (int i = 0; i < total; i++) {
+        try {
+            JSONObject q = questions.getJSONObject(i);
+            int selected = answers.optInt(i, -1);
+            int correct = q.optInt("answer", -1);
+
+            boolean isCorrect = selected == correct;
+
+            if (isCorrect) {
+                score++;
+            } else {
+                mistakes.put(q);
+            }
+
+            JSONObject item = new JSONObject();
+            item.put("question", q.optString("question"));
+            item.put("selected", selected);
+            item.put("correct", correct);
+            item.put("isCorrect", isCorrect);
+            item.put("options", q.optJSONArray("options"));
+
+            review.put(item);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    saveQuizResult(score, total, review);
+
+    int finalScore = score;
+
+    new AlertDialog.Builder(this)
+            .setTitle(tr("Quiz Completed!"))
+            .setMessage(
+                    tr("Your score: ") + finalScore + " / " + total
+                            + "\n" + tr("Accuracy: ")
+                            + (total == 0 ? 0 : (finalScore * 100 / total)) + "%"
+            )
+            .setPositiveButton(tr("Finish"), (dialog, which) -> buildHomeScreen())
+            .setNegativeButton(tr("Review mistakes"), (dialog, which) -> {
+                showMistakes(mistakes);
+            })
+            .setNeutralButton(tr("Review answers"), (dialog, which) -> {
+                showSavedQuizDetails(review, finalScore, total);
+            })
+            .show();
+}
+
+private void saveQuizResult(int score, int total, JSONArray review) {
+    try {
+        JSONObject result = new JSONObject();
+
+        result.put("score", score);
+        result.put("total", total);
+        result.put("percentage",
+                total == 0 ? 0 : (score * 100 / total));
+        result.put("date", System.currentTimeMillis());
+        result.put("review", review);
+
+        JSONArray history = getSavedHistory();
+        history.put(result);
+
+        getSharedPreferences("ExamifyQuizHistory", MODE_PRIVATE)
+                .edit()
+                .putString("saved_quizzes", history.toString())
+                .apply();
+
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+}
+
+private JSONArray getSavedHistory() {
+    try {
+        String saved = getSharedPreferences(
+                "ExamifyQuizHistory", MODE_PRIVATE
+        ).getString("saved_quizzes", "[]");
+
+        return new JSONArray(saved);
+
+    } catch (Exception e) {
+        return new JSONArray();
+    }
+}
+
+private void showResults() {
+    JSONArray history = getSavedHistory();
+
+    int quizzes = history.length();
+    int totalQuestions = 0;
+    int totalCorrect = 0;
+    int bestScore = 0;
+
+    for (int i = 0; i < history.length(); i++) {
+        JSONObject item = history.optJSONObject(i);
+
+        if (item == null) continue;
+
+        int score = item.optInt("score", 0);
+        int total = item.optInt("total", 0);
+
+        totalCorrect += score;
+        totalQuestions += total;
+
+        int percentage = total == 0 ? 0 : score * 100 / total;
+
+        if (percentage > bestScore) {
+            bestScore = percentage;
+        }
+    }
+
+    int accuracy = totalQuestions == 0
+            ? 0
+            : totalCorrect * 100 / totalQuestions;
+
+    String message =
+            tr("Quizzes") + ": " + quizzes
+                    + "\n" + tr("Questions") + ": " + totalQuestions
+                    + "\n" + tr("Correct answers") + ": " + totalCorrect
+                    + "\n" + tr("Accuracy") + ": " + accuracy + "%"
+                    + "\n" + tr("Best score") + ": " + bestScore + "%";
+
+    new AlertDialog.Builder(this)
+            .setTitle(tr("My Results"))
+            .setMessage(message)
+            .setPositiveButton(tr("Close"), null)
+            .show();
+}
+
+private void showHistory() {
+    JSONArray history = getSavedHistory();
+
+    if (history.length() == 0) {
+        new AlertDialog.Builder(this)
+                .setTitle(tr("Quiz History"))
+                .setMessage(tr("No quizzes yet."))
+                .setPositiveButton(tr("OK"), null)
+                .show();
+        return;
+    }
+
+    String[] items = new String[history.length()];
+
+    for (int i = history.length() - 1; i >= 0; i--) {
+        JSONObject quiz = history.optJSONObject(i);
+
+        if (quiz == null) continue;
+
+        int score = quiz.optInt("score", 0);
+        int total = quiz.optInt("total", 0);
+        int percentage = total == 0 ? 0 : score * 100 / total;
+
+        String date = formatProfileDate(
+                quiz.optLong("date", 0)
+        );
+
+        items[history.length() - 1 - i] =
+                tr("Quiz") + " " + (i + 1)
+                        + "  •  " + score + "/" + total
+                        + "  •  " + percentage + "%"
+                        + "\n" + date;
+    }
+
+    new AlertDialog.Builder(this)
+            .setTitle(tr("Quiz History"))
+            .setItems(items, (dialog, which) -> {
+                int index = history.length() - 1 - which;
+                JSONObject selected = history.optJSONObject(index);
+
+                if (selected != null) {
+                    JSONArray review =
+                            selected.optJSONArray("review");
+
+                    showSavedQuizDetails(
+                            review == null ? new JSONArray() : review,
+                            selected.optInt("score", 0),
+                            selected.optInt("total", 0)
+                    );
+                }
+            })
+            .setPositiveButton(tr("Close"), null)
+            .show();
+}
+
+private void showSavedQuizDetails(
+        JSONArray review,
+        int score,
+        int total
+) {
+    if (review == null || review.length() == 0) {
+        new AlertDialog.Builder(this)
+                .setTitle(tr("Quiz Details"))
+                .setMessage(tr("No review data available."))
+                .setPositiveButton(tr("OK"), null)
+                .show();
+        return;
+    }
+
+    StringBuilder details = new StringBuilder();
+
+    details.append(tr("Score"))
+            .append(": ")
+            .append(score)
+            .append("/")
+            .append(total)
+            .append("\n\n");
+
+    for (int i = 0; i < review.length(); i++) {
+        JSONObject item = review.optJSONObject(i);
+
+        if (item == null) continue;
+
+        details.append(i + 1)
+                .append(". ")
+                .append(item.optString("question"))
+                .append("\n");
+
+        JSONArray options = item.optJSONArray("options");
+        int selected = item.optInt("selected", -1);
+        int correct = item.optInt("correct", -1);
+
+        if (options != null) {
+            for (int j = 0; j < options.length(); j++) {
+                String prefix = "";
+
+                if (j == correct) {
+                    prefix = "✓ ";
+                } else if (j == selected) {
+                    prefix = "✗ ";
+                }
+
+                details.append(prefix)
+                        .append(options.optString(j))
+                        .append("\n");
+            }
+        }
+
+        details.append("\n");
+    }
+
+    ScrollView scroll = new ScrollView(this);
+
+    TextView text = new TextView(this);
+    text.setText(details.toString());
+    text.setTextSize(15);
+    text.setPadding(24, 20, 24, 20);
+    text.setTextColor(textColor);
+
+    scroll.addView(text);
+
+    new AlertDialog.Builder(this)
+            .setTitle(tr("Quiz Review"))
+            .setView(scroll)
+            .setPositiveButton(tr("Close"), null)
+            .show();
+}
+
+/* ================= PROFILE ================= */
+
+private void showProfile() {
+    getAccessToken(new ProfileTokenCallback() {
+        @Override
+        public void onTokenReceived(String token) {
+            if (token == null || token.isEmpty()) {
+                runOnUiThread(() -> showProfileError(
+                        tr("Please sign in first.")
+                ));
+                return;
+            }
+
+            OkHttpClient client = new OkHttpClient();
+
+            Request request = new Request.Builder()
+                    .url(SUPABASE_URL + "/rest/v1/profiles?select=*")
+                    .addHeader("apikey", SUPABASE_KEY)
+                    .addHeader("Authorization", "Bearer " + token)
+                    .build();
+
+            client.newCall(request).enqueue(new Callback() {
+                @Override
+                public void onFailure(Call call, IOException e) {
+                    runOnUiThread(() ->
+                            showProfileError(e.getMessage()));
+                }
+
+                @Override
+                public void onResponse(Call call, Response response)
+                        throws IOException {
+
+                    String body = response.body() == null
+                            ? ""
+                            : response.body().string();
+
+                    if (!response.isSuccessful()) {
+                        runOnUiThread(() ->
+                                showProfileError(body));
+                        return;
+                    }
+
+                    try {
+                        JSONArray array = new JSONArray(body);
+
+                        JSONObject profile = array.length() > 0
+                                ? array.getJSONObject(0)
+                                : new JSONObject();
+
+                        runOnUiThread(() ->
+                                displayProfile(profile, token));
+
+                    } catch (Exception e) {
+                        runOnUiThread(() ->
+                                showProfileError(e.getMessage()));
+                    }
+                }
+            });
+        }
+    });
+}
+
+private void displayProfile(JSONObject profile, String token) {
+    LinearLayout layout = new LinearLayout(this);
+    layout.setOrientation(LinearLayout.VERTICAL);
+    layout.setPadding(24, 20, 24, 20);
+
+    EditText nameInput = profileInput(
+            tr("Full Name"),
+            profile.optString("name", "")
+    );
+
+    EditText bioInput = profileInput(
+            tr("About Me"),
+            profile.optString("bio", "")
+    );
+
+    EditText emailInput = profileInput(
+            tr("Email Address"),
+            profile.optString("email", "")
+    );
+
+    emailInput.setEnabled(false);
+
+    layout.addView(profileLabel(tr("Personal Information")));
+    layout.addView(nameInput);
+    layout.addView(bioInput);
+    layout.addView(emailInput);
+
+    layout.addView(profileLabel(tr("Account Information")));
+
+    layout.addView(profileInfoText(
+            tr("Created at: ") +
+                    formatProfileDate(
+                            profile.optString("created_at", "")
+                    )
+    ));
+
+    layout.addView(profileInfoText(
+            tr("Updated at: ") +
+                    formatProfileDate(
+                            profile.optString("updated_at", "")
+                    )
+    ));
+
+    new AlertDialog.Builder(this)
+            .setTitle(tr("My Profile"))
+            .setView(layout)
+            .setPositiveButton(tr("Save Changes"), (dialog, which) -> {
+                saveProfile(
+                        nameInput.getText().toString().trim(),
+                        bioInput.getText().toString().trim(),
+                        token
+                );
+            })
+            .setNegativeButton(tr("Close"), null)
+            .show();
+}
+
+private TextView profileLabel(String text) {
+    TextView label = new TextView(this);
+    label.setText(text);
+    label.setTextSize(16);
+    label.setTypeface(null, Typeface.BOLD);
+    label.setTextColor(textColor);
+    label.setPadding(0, 18, 0, 10);
+    return label;
+}
+
+private EditText profileInput(String hint, String value) {
+    EditText input = new EditText(this);
+
+    input.setHint(hint);
+    input.setText(value);
+    input.setTextSize(15);
+    input.setTextColor(textColor);
+    input.setHintTextColor(Color.GRAY);
+    input.setPadding(14, 10, 14, 10);
+
+    LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+
+    params.setMargins(0, 5, 0, 10);
+    input.setLayoutParams(params);
+
+    return input;
+}
+
+private TextView profileInfoText(String text) {
+    TextView view = new TextView(this);
+    view.setText(text);
+    view.setTextSize(13);
+    view.setTextColor(textColor);
+    view.setPadding(0, 8, 0, 8);
+    return view;
+}
+
+private String formatProfileDate(String value) {
+    try {
+        if (value == null || value.isEmpty()) {
+            return tr("Not available");
+        }
+
+        long timestamp;
+
+        try {
+            timestamp = Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            SimpleDateFormat inputFormat =
+                    new SimpleDateFormat(
+                            "yyyy-MM-dd'T'HH:mm:ss",
+                            Locale.US
+                    );
+
+            Date date = inputFormat.parse(
+                    value.replace("Z", "")
+            );
+
+            if (date == null) return value;
+
+            timestamp = date.getTime();
+        }
+
+        return new SimpleDateFormat(
+                "yyyy-MM-dd HH:mm",
+                Locale.getDefault()
+        ).format(new Date(timestamp));
+
+    } catch (Exception e) {
+        return value;
+    }
+}
+
+private String formatProfileDate(long timestamp) {
+    if (timestamp <= 0) {
+        return tr("Not available");
+    }
+
+    return new SimpleDateFormat(
+            "yyyy-MM-dd HH:mm",
+            Locale.getDefault()
+    ).format(new Date(timestamp));
+}
+
+private void saveProfile(String name, String bio, String token) {
+    try {
+        JSONObject data = new JSONObject();
+        data.put("name", name);
+        data.put("bio", bio);
+        data.put("updated_at",
+                new SimpleDateFormat(
+                        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                        Locale.US
+                ).format(new Date()));
+
+        OkHttpClient client = new OkHttpClient();
+
+        RequestBody body = RequestBody.create(
+                data.toString(),
+                MediaType.parse("application/json")
+        );
+
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/profiles?id=eq." + currentUserId)
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + token)
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=representation")
+                .patch(body)
+                .build();
+
+        client.newCall(request).enqueue(new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                runOnUiThread(() ->
+                        showProfileError(e.getMessage()));
+            }
+
+            @Override
+            public void onResponse(Call call, Response response)
+                    throws IOException {
+
+                String result = response.body() == null
+                        ? ""
+                        : response.body().string();
+
+                if (response.isSuccessful()) {
+                    runOnUiThread(() -> {
+                        Toast.makeText(
+                                thisActivity(),
+                                tr("Profile updated successfully"),
+                                Toast.LENGTH_SHORT
+                        ).show();
+
+                        showProfile();
+                    });
+                } else {
+                    runOnUiThread(() ->
+                            showProfileError(result));
+                }
+            }
+        });
+
+    } catch (Exception e) {
+        showProfileError(e.getMessage());
+    }
+}
+
+private Activity thisActivity() {
+    return this;
+}
+
+private void getAccessToken(ProfileTokenCallback callback) {
+    SharedPreferences prefs =
+            getSharedPreferences("ExamifyAuth", MODE_PRIVATE);
+
+    String token = prefs.getString("access_token", "");
+
+    callback.onTokenReceived(token);
+}
+
+private void showProfileError(String message) {
+    new AlertDialog.Builder(this)
+            .setTitle(tr("Profile Error"))
+            .setMessage(message == null ? tr("Unknown error") : message)
+            .setPositiveButton(tr("OK"), null)
+            .show();
+}
+
+interface ProfileTokenCallback {
+    void onTokenReceived(String token);
+}
