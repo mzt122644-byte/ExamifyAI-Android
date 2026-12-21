@@ -61,6 +61,9 @@ public class MainActivity extends Activity {
         setContentView(rootLayout);
 
         webView = new WebView(this);
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        cookieManager.setAcceptThirdPartyCookies(webView, true);
 
         FrameLayout.LayoutParams webParams =
                 new FrameLayout.LayoutParams(
