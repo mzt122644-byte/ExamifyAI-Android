@@ -140,7 +140,35 @@ protected void onActivityResult(int requestCode,
         }
     }
 }
+private void showTextDialog() {
 
+    EditText input = new EditText(this);
+    input.setHint("Enter your study text here...");
+    input.setMinLines(6);
+    input.setGravity(Gravity.TOP);
+    input.setPadding(20, 20, 20, 20);
+
+    new AlertDialog.Builder(this)
+            .setTitle("Create Quiz from Text")
+            .setView(input)
+            .setPositiveButton("Continue", (dialog, which) -> {
+
+                String studyText =
+                        input.getText().toString().trim();
+
+                if (studyText.isEmpty()) {
+                    Toast.makeText(this,
+                            "Please enter some text",
+                            Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this,
+                            "Text received successfully!",
+                            Toast.LENGTH_LONG).show();
+                }
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+}
 private void addSectionTitle(LinearLayout layout, String title) {
     TextView text = new TextView(this);
     text.setText(title);
