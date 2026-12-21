@@ -1,17 +1,18 @@
 package com.examifyai.mobile;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -29,316 +30,348 @@ import okhttp3.Response;
 
 public class LoginActivity extends Activity {
 
-private static final String SUPABASE_URL =
-        "https://kecfjawuemctzqvwpakk.supabase.co";
+    private static final String SUPABASE_URL =
+            "https://kecfjawuemctzqvwpakk.supabase.co";
 
-private static final String SUPABASE_KEY =
-        "sb_publishable_9Rt9FRQbiCMBcgimoCDQnA_Ey_ZGLC0";
+    private static final String SUPABASE_KEY =
+            "sb_publishable_9Rt9FRQbiCMBcgimoCDQnA_Ey_ZGLC0";
 
-private static final MediaType JSON =
-        MediaType.parse("application/json; charset=utf-8");
+    private static final MediaType JSON =
+            MediaType.parse("application/json; charset=utf-8");
 
-private final OkHttpClient client = new OkHttpClient();
+    private final OkHttpClient client = new OkHttpClient();
 
-private EditText emailInput;
-private EditText passwordInput;
-private Button loginButton;
+    private EditText emailInput;
+    private EditText passwordInput;
+    private Button loginButton;
+    private TextView title;
+    private TextView switchMode;
 
-private boolean isRegisterMode = false;
+    private boolean isRegisterMode = false;
 
-@Override
-protected void onCreate(Bundle savedInstanceState) {
-    super.onCreate(savedInstanceState);
+    private final int backgroundColor = Color.rgb(15, 23, 42);
+    private final int cardColor = Color.rgb(30, 41, 59);
+    private final int purpleColor = Color.rgb(124, 77, 255);
 
-    SharedPreferences preferences =
-            getSharedPreferences("ExamifySession", MODE_PRIVATE);
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
 
-    String token = preferences.getString("access_token", null);
+        getWindow().setStatusBarColor(backgroundColor);
+        getWindow().setNavigationBarColor(Color.BLACK);
 
-    if (token != null && !token.isEmpty()) {
-        openHome();
-        return;
-    }
+        SharedPreferences preferences =
+                getSharedPreferences("ExamifySession", MODE_PRIVATE);
 
-    showLoginScreen();
-}
+        String token = preferences.getString("access_token", null);
 
-private void showLoginScreen() {
-
-    LinearLayout root = new LinearLayout(this);
-    root.setOrientation(LinearLayout.VERTICAL);
-    root.setGravity(Gravity.CENTER);
-    root.setPadding(28, 30, 28, 30);
-    root.setBackgroundColor(Color.rgb(15, 23, 42));
-
-    TextView logo = new TextView(this);
-    logo.setText("🎓 Examify AI");
-    logo.setTextColor(Color.WHITE);
-    logo.setTextSize(30);
-    logo.setTypeface(null, Typeface.BOLD);
-    logo.setGravity(Gravity.CENTER);
-
-    root.addView(logo);
-
-    TextView subtitle = new TextView(this);
-    subtitle.setText("Learn Smarter. Test Better.");
-    subtitle.setTextColor(Color.LTGRAY);
-    subtitle.setTextSize(14);
-    subtitle.setGravity(Gravity.CENTER);
-    subtitle.setPadding(0, 10, 0, 35);
-
-    root.addView(subtitle);
-
-    TextView title = new TextView(this);
-    title.setText("Welcome Back!");
-    title.setTextColor(Color.WHITE);
-    title.setTextSize(25);
-    title.setTypeface(null, Typeface.BOLD);
-
-    root.addView(title);
-
-    emailInput = new EditText(this);
-    emailInput.setHint("Email Address");
-    emailInput.setSingleLine(true);
-    emailInput.setTextColor(Color.WHITE);
-    emailInput.setHintTextColor(Color.LTGRAY);
-    emailInput.setInputType(33);
-    styleInput(emailInput);
-
-    root.addView(emailInput);
-
-    passwordInput = new EditText(this);
-    passwordInput.setHint("Password");
-    passwordInput.setSingleLine(true);
-    passwordInput.setTextColor(Color.WHITE);
-    passwordInput.setHintTextColor(Color.LTGRAY);
-    passwordInput.setInputType(129);
-    styleInput(passwordInput);
-
-    root.addView(passwordInput);
-
-    loginButton = new Button(this);
-    loginButton.setText("Login");
-    loginButton.setTextColor(Color.WHITE);
-    loginButton.setBackgroundColor(Color.rgb(124, 77, 255));
-
-    LinearLayout.LayoutParams buttonParams =
-            new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    55
-            );
-
-    buttonParams.setMargins(0, 25, 0, 10);
-
-    root.addView(loginButton, buttonParams);
-
-    TextView switchMode = new TextView(this);
-    switchMode.setText("Don't have an account? Sign Up");
-    switchMode.setTextColor(Color.rgb(0, 212, 255));
-    switchMode.setGravity(Gravity.CENTER);
-    switchMode.setPadding(0, 20, 0, 0);
-
-    root.addView(switchMode);
-
-    loginButton.setOnClickListener(v -> authenticate());
-
-    switchMode.setOnClickListener(v -> {
-
-        isRegisterMode = !isRegisterMode;
-
-        if (isRegisterMode) {
-            loginButton.setText("Create Account");
-            title.setText("Create Account");
-            switchMode.setText("Already have an account? Login");
-        } else {
-            loginButton.setText("Login");
-            title.setText("Welcome Back!");
-            switchMode.setText("Don't have an account? Sign Up");
+        if (token != null && !token.isEmpty()) {
+            openHome();
+            return;
         }
-    });
 
-    setContentView(root);
-}
-
-private void styleInput(EditText input) {
-
-    input.setPadding(20, 15, 20, 15);
-
-    GradientDrawable background = new GradientDrawable();
-    background.setColor(Color.rgb(30, 41, 59));
-    background.setCornerRadius(18);
-
-    input.setBackground(background);
-
-    LinearLayout.LayoutParams params =
-            new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    58
-            );
-
-    params.setMargins(0, 12, 0, 5);
-
-    input.setLayoutParams(params);
-}
-
-private void authenticate() {
-
-    String email = emailInput.getText().toString().trim();
-    String password = passwordInput.getText().toString();
-
-    if (email.isEmpty() || password.isEmpty()) {
-        Toast.makeText(this,
-                "Please enter email and password.",
-                Toast.LENGTH_SHORT).show();
-        return;
+        showLoginScreen();
     }
 
-    if (password.length() < 6) {
-        Toast.makeText(this,
-                "Password must be at least 6 characters.",
-                Toast.LENGTH_SHORT).show();
-        return;
-    }
+    private void showLoginScreen() {
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
+        scrollView.setBackgroundColor(backgroundColor);
 
-    loginButton.setEnabled(false);
-    loginButton.setText("Please wait...");
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(22), dp(35), dp(22), dp(30));
+        scrollView.addView(root);
 
-    try {
+        TextView logo = new TextView(this);
+        logo.setText("🎓 Examify AI");
+        logo.setTextColor(Color.WHITE);
+        logo.setTextSize(32);
+        logo.setTypeface(null, Typeface.BOLD);
+        logo.setGravity(Gravity.CENTER);
+        root.addView(logo);
 
-        JSONObject data = new JSONObject();
-        data.put("email", email);
-        data.put("password", password);
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Learn Smarter. Test Better.");
+        subtitle.setTextColor(Color.LTGRAY);
+        subtitle.setTextSize(15);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setPadding(0, dp(8), 0, dp(35));
+        root.addView(subtitle);
 
-        String endpoint = isRegisterMode
-                ? "/auth/v1/signup"
-                : "/auth/v1/token?grant_type=password";
+        title = new TextView(this);
+        title.setText("Welcome Back!");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(27);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setPadding(0, 0, 0, dp(15));
+        root.addView(title);
 
-        RequestBody body = RequestBody.create(
-                data.toString(), JSON);
+        emailInput = new EditText(this);
+        emailInput.setHint("Email Address");
+        emailInput.setTextColor(Color.WHITE);
+        emailInput.setHintTextColor(Color.LTGRAY);
+        emailInput.setTextSize(16);
+        emailInput.setSingleLine(true);
+        emailInput.setInputType(
+                InputType.TYPE_CLASS_TEXT |
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        );
+        styleInput(emailInput);
+        root.addView(emailInput);
 
-        Request request = new Request.Builder()
-                .url(SUPABASE_URL + endpoint)
-                .post(body)
-                .addHeader("apikey", SUPABASE_KEY)
-                .addHeader("Content-Type", "application/json")
-                .build();
+        passwordInput = new EditText(this);
+        passwordInput.setHint("Password");
+        passwordInput.setTextColor(Color.WHITE);
+        passwordInput.setHintTextColor(Color.LTGRAY);
+        passwordInput.setTextSize(16);
+        passwordInput.setSingleLine(true);
+        passwordInput.setInputType(
+                InputType.TYPE_CLASS_TEXT |
+                InputType.TYPE_TEXT_VARIATION_PASSWORD
+        );
+        styleInput(passwordInput);
+        root.addView(passwordInput);
 
-        client.newCall(request).enqueue(new Callback() {
+        loginButton = new Button(this);
+        loginButton.setText("Login");
+        loginButton.setTextColor(Color.WHITE);
+        loginButton.setTextSize(17);
+        loginButton.setTypeface(null, Typeface.BOLD);
+        loginButton.setAllCaps(false);
+        loginButton.setGravity(Gravity.CENTER);
+        loginButton.setMinHeight(dp(58));
+        loginButton.setPadding(dp(15), dp(8), dp(15), dp(8));
 
-            @Override
-            public void onFailure(Call call, IOException e) {
-                runOnUiThread(() -> {
-                    resetButton();
-                    Toast.makeText(LoginActivity.this,
-                            "Connection failed.",
-                            Toast.LENGTH_LONG).show();
-                });
-            }
+        GradientDrawable buttonBackground = new GradientDrawable();
+        buttonBackground.setColor(purpleColor);
+        buttonBackground.setCornerRadius(dp(16));
+        loginButton.setBackground(buttonBackground);
 
-            @Override
-            public void onResponse(Call call, Response response)
-                    throws IOException {
+        LinearLayout.LayoutParams buttonParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        dp(58)
+                );
+        buttonParams.setMargins(0, dp(22), 0, dp(12));
+        root.addView(loginButton, buttonParams);
 
-                String result = response.body() != null
-                        ? response.body().string() : "";
+        switchMode = new TextView(this);
+        switchMode.setText("Don't have an account? Sign Up");
+        switchMode.setTextColor(Color.rgb(0, 212, 255));
+        switchMode.setTextSize(16);
+        switchMode.setTypeface(null, Typeface.BOLD);
+        switchMode.setGravity(Gravity.CENTER);
+        switchMode.setPadding(0, dp(18), 0, dp(18));
+        root.addView(switchMode);
 
-                runOnUiThread(() -> {
+        TextView footer = new TextView(this);
+        footer.setText("Examify AI • Learn Smarter");
+        footer.setTextColor(Color.GRAY);
+        footer.setTextSize(12);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, dp(30), 0, dp(10));
+        root.addView(footer);
 
-                    resetButton();
+        loginButton.setOnClickListener(v -> authenticate());
 
-                    try {
+        switchMode.setOnClickListener(v -> {
+            isRegisterMode = !isRegisterMode;
 
-                        JSONObject json = new JSONObject(result);
-
-                        if (!response.isSuccessful()) {
-                            String message = json.optString(
-                                    "msg",
-                                    json.optString(
-                                            "message",
-                                            "Authentication failed."
-                                    )
-                            );
-
-                            Toast.makeText(
-                                    LoginActivity.this,
-                                    message,
-                                    Toast.LENGTH_LONG
-                            ).show();
-
-                            return;
-                        }
-
-                        String token = json.optString(
-                                "access_token", "");
-
-                        if (token.isEmpty()) {
-                            Toast.makeText(
-                                    LoginActivity.this,
-                                    "Check your email to confirm your account.",
-                                    Toast.LENGTH_LONG
-                            ).show();
-                            return;
-                        }
-
-                        SharedPreferences preferences =
-                                getSharedPreferences(
-                                        "ExamifySession",
-                                        MODE_PRIVATE
-                                );
-
-                        preferences.edit()
-                                .putString("access_token", token)
-                                .putString(
-                                        "refresh_token",
-                                        json.optString("refresh_token")
-                                )
-                                .putString("email", email)
-                                .apply();
-
-                        Toast.makeText(
-                                LoginActivity.this,
-                                "Login successful!",
-                                Toast.LENGTH_SHORT
-                        ).show();
-
-                        openHome();
-
-                    } catch (Exception e) {
-
-                        Toast.makeText(
-                                LoginActivity.this,
-                                "Unexpected server response.",
-                                Toast.LENGTH_LONG
-                        ).show();
-                    }
-                });
+            if (isRegisterMode) {
+                title.setText("Create Account");
+                loginButton.setText("Create Account");
+                switchMode.setText("Already have an account? Login");
+            } else {
+                title.setText("Welcome Back!");
+                loginButton.setText("Login");
+                switchMode.setText("Don't have an account? Sign Up");
             }
         });
 
-    } catch (Exception e) {
-        resetButton();
-        Toast.makeText(this,
-                "Error: " + e.getMessage(),
-                Toast.LENGTH_LONG).show();
+        setContentView(scrollView);
     }
-}
 
-private void resetButton() {
-    loginButton.setEnabled(true);
-    loginButton.setText(
-            isRegisterMode ? "Create Account" : "Login"
-    );
-}
+    private void styleInput(EditText input) {
+        input.setPadding(dp(18), dp(12), dp(18), dp(12));
+        input.setGravity(Gravity.CENTER_VERTICAL);
+        input.setIncludeFontPadding(true);
+        input.setTextSize(16);
+        input.setMinHeight(dp(60));
 
-private void openHome() {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(cardColor);
+        background.setCornerRadius(dp(16));
+        input.setBackground(background);
 
-    Intent intent = new Intent(
-            LoginActivity.this,
-            NativeHomeActivity.class
-    );
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        dp(60)
+                );
+        params.setMargins(0, dp(8), 0, dp(8));
+        input.setLayoutParams(params);
+    }
 
-    startActivity(intent);
-    finish();
-}
+    private void authenticate() {
+        String email = emailInput.getText().toString().trim();
+        String password = passwordInput.getText().toString();
 
+        if (email.isEmpty() || password.isEmpty()) {
+            Toast.makeText(this,
+                    "Please enter email and password.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            emailInput.setError("Enter a valid email address");
+            return;
+        }
+
+        if (password.length() < 6) {
+            passwordInput.setError(
+                    "Password must be at least 6 characters"
+            );
+            return;
+        }
+
+        loginButton.setEnabled(false);
+        loginButton.setText("Please wait...");
+
+        try {
+            JSONObject data = new JSONObject();
+            data.put("email", email);
+            data.put("password", password);
+
+            String endpoint = isRegisterMode
+                    ? "/auth/v1/signup"
+                    : "/auth/v1/token?grant_type=password";
+
+            RequestBody body = RequestBody.create(data.toString(), JSON);
+
+            Request request = new Request.Builder()
+                    .url(SUPABASE_URL + endpoint)
+                    .post(body)
+                    .addHeader("apikey", SUPABASE_KEY)
+                    .addHeader("Content-Type", "application/json")
+                    .build();
+
+            client.newCall(request).enqueue(new Callback() {
+                @Override
+                public void onFailure(Call call, IOException e) {
+                    runOnUiThread(() -> {
+                        resetButton();
+                        Toast.makeText(
+                                LoginActivity.this,
+                                "Connection failed. Check your internet.",
+                                Toast.LENGTH_LONG
+                        ).show();
+                    });
+                }
+
+                @Override
+                public void onResponse(Call call, Response response)
+                        throws IOException {
+                    String result = response.body() != null
+                            ? response.body().string() : "";
+                    boolean successful = response.isSuccessful();
+                    response.close();
+
+                    runOnUiThread(() -> {
+                        resetButton();
+
+                        try {
+                            JSONObject json = new JSONObject(result);
+
+                            if (!successful) {
+                                String message = json.optString(
+                                        "msg",
+                                        json.optString(
+                                                "message",
+                                                "Authentication failed."
+                                        )
+                                );
+                                Toast.makeText(
+                                        LoginActivity.this,
+                                        message,
+                                        Toast.LENGTH_LONG
+                                ).show();
+                                return;
+                            }
+
+                            String token = json.optString("access_token", "");
+
+                            if (token.isEmpty()) {
+                                Toast.makeText(
+                                        LoginActivity.this,
+                                        "Account created! Please check your email to confirm your account.",
+                                        Toast.LENGTH_LONG
+                                ).show();
+                                return;
+                            }
+
+                            SharedPreferences preferences =
+                                    getSharedPreferences(
+                                            "ExamifySession",
+                                            MODE_PRIVATE
+                                    );
+
+                            preferences.edit()
+                                    .putString("access_token", token)
+                                    .putString(
+                                            "refresh_token",
+                                            json.optString("refresh_token")
+                                    )
+                                    .putString("email", email)
+                                    .apply();
+
+                            Toast.makeText(
+                                    LoginActivity.this,
+                                    isRegisterMode
+                                            ? "Account created successfully!"
+                                            : "Login successful!",
+                                    Toast.LENGTH_SHORT
+                            ).show();
+
+                            openHome();
+                        } catch (Exception e) {
+                            Toast.makeText(
+                                    LoginActivity.this,
+                                    "Unexpected server response.",
+                                    Toast.LENGTH_LONG
+                            ).show();
+                        }
+                    });
+                }
+            });
+        } catch (Exception e) {
+            resetButton();
+            Toast.makeText(
+                    this,
+                    "Error: " + e.getMessage(),
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+    }
+
+    private void resetButton() {
+        loginButton.setEnabled(true);
+        loginButton.setText(isRegisterMode ? "Create Account" : "Login");
+    }
+
+    private void openHome() {
+        Intent intent = new Intent(
+                LoginActivity.this,
+                NativeHomeActivity.class
+        );
+        startActivity(intent);
+        finish();
+    }
+
+    private int dp(float value) {
+        return (int) (value * getResources()
+                .getDisplayMetrics().density + 0.5f);
+    }
 }
