@@ -21,6 +21,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient.FileChooserParams;
+import android.webkit.CookieManager;
 
 public class MainActivity extends Activity {
 
