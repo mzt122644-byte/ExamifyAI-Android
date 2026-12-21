@@ -221,6 +221,10 @@ if (title.contains("Text")) {
     card.setOnClickListener(v -> showTextDialog());
     card.setClickable(true);
 }
+    if (title.contains("My Results")) {
+    card.setOnClickListener(v -> showResults());
+    card.setClickable(true);
+    }
     LinearLayout.LayoutParams params =
             new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
