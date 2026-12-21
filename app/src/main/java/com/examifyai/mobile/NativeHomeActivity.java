@@ -1,0 +1,143 @@
+package com.examifyai.mobile;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+public class NativeHomeActivity extends Activity {
+
+private int backgroundColor = Color.rgb(15, 23, 42);
+private int cardColor = Color.rgb(30, 41, 59);
+private int textColor = Color.WHITE;
+private int accentColor = Color.rgb(99, 102, 241);
+
+@Override
+protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setBackgroundColor(backgroundColor);
+
+    ScrollView scrollView = new ScrollView(this);
+    LinearLayout content = new LinearLayout(this);
+    content.setOrientation(LinearLayout.VERTICAL);
+    content.setPadding(22, 35, 22, 30);
+
+    TextView logo = new TextView(this);
+    logo.setText("🎓 Examify AI");
+    logo.setTextSize(27);
+    logo.setTextColor(textColor);
+    logo.setTypeface(null, Typeface.BOLD);
+    content.addView(logo);
+
+    TextView slogan = new TextView(this);
+    slogan.setText("Turn Learning into Testing.");
+    slogan.setTextSize(14);
+    slogan.setTextColor(Color.LTGRAY);
+    slogan.setPadding(0, 5, 0, 25);
+    content.addView(slogan);
+
+    TextView welcome = new TextView(this);
+    welcome.setText("Welcome Back!");
+    welcome.setTextSize(25);
+    welcome.setTextColor(textColor);
+    welcome.setTypeface(null, Typeface.BOLD);
+    content.addView(welcome);
+
+    TextView description = new TextView(this);
+    description.setText("Ready to test your knowledge?");
+    description.setTextSize(15);
+    description.setTextColor(Color.LTGRAY);
+    description.setPadding(0, 8, 0, 25);
+    content.addView(description);
+
+    addSectionTitle(content, "📚 Create Your Quiz");
+
+    addActionCard(content, "📄  Quiz from PDF",
+            "Upload a PDF and generate an AI quiz.");
+
+    addActionCard(content, "✍️  Quiz from Text",
+            "Enter your text and create questions.");
+
+    addSectionTitle(content, "📊 Your Learning");
+
+    addActionCard(content, "📈  My Results",
+            "Track your quiz scores and progress.");
+
+    addActionCard(content, "📜  Quiz History",
+            "Review your previous quizzes.");
+
+    addSectionTitle(content, "👤 Account");
+
+    addActionCard(content, "Profile",
+            "Manage your personal information.");
+
+    TextView footer = new TextView(this);
+    footer.setText("Examify AI • Learn Smarter");
+    footer.setTextColor(Color.GRAY);
+    footer.setTextSize(12);
+    footer.setGravity(Gravity.CENTER);
+    footer.setPadding(0, 30, 0, 10);
+    content.addView(footer);
+
+    scrollView.addView(content);
+    root.addView(scrollView);
+
+    setContentView(root);
+}
+
+private void addSectionTitle(LinearLayout layout, String title) {
+    TextView text = new TextView(this);
+    text.setText(title);
+    text.setTextSize(19);
+    text.setTextColor(textColor);
+    text.setTypeface(null, Typeface.BOLD);
+    text.setPadding(0, 18, 0, 12);
+    layout.addView(text);
+}
+
+private void addActionCard(LinearLayout layout,
+                           String title, String subtitle) {
+
+    LinearLayout card = new LinearLayout(this);
+    card.setOrientation(LinearLayout.VERTICAL);
+    card.setPadding(18, 18, 18, 18);
+
+    GradientDrawable shape = new GradientDrawable();
+    shape.setColor(cardColor);
+    shape.setCornerRadius(20);
+    card.setBackground(shape);
+
+    TextView heading = new TextView(this);
+    heading.setText(title);
+    heading.setTextSize(17);
+    heading.setTextColor(textColor);
+    heading.setTypeface(null, Typeface.BOLD);
+
+    TextView detail = new TextView(this);
+    detail.setText(subtitle);
+    detail.setTextSize(13);
+    detail.setTextColor(Color.LTGRAY);
+    detail.setPadding(0, 8, 0, 0);
+
+    card.addView(heading);
+    card.addView(detail);
+
+    LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+
+    params.setMargins(0, 0, 0, 12);
+    layout.addView(card, params);
+}
+
+}
