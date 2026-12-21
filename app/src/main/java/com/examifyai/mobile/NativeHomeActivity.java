@@ -2,21 +2,25 @@ package com.examifyai.mobile;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.widget.Button;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class NativeHomeActivity extends Activity {
 
 private int backgroundColor = Color.rgb(15, 23, 42);
 private int cardColor = Color.rgb(30, 41, 59);
 private int textColor = Color.WHITE;
-private int accentColor = Color.rgb(99, 102, 241);
+
+private static final int PDF_REQUEST = 100;
 
 @Override
 protected void onCreate(Bundle savedInstanceState) {
@@ -27,6 +31,7 @@ protected void onCreate(Bundle savedInstanceState) {
     root.setBackgroundColor(backgroundColor);
 
     ScrollView scrollView = new ScrollView(this);
+
     LinearLayout content = new LinearLayout(this);
     content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(22, 35, 22, 30);
@@ -61,18 +66,18 @@ protected void onCreate(Bundle savedInstanceState) {
 
     addSectionTitle(content, "📚 Create Your Quiz");
 
-    addActionCard(content, "📄  Quiz from PDF",
+    addActionCard(content, "📄 Quiz from PDF",
             "Upload a PDF and generate an AI quiz.");
 
-    addActionCard(content, "✍️  Quiz from Text",
+    addActionCard(content, "✍️ Quiz from Text",
             "Enter your text and create questions.");
 
     addSectionTitle(content, "📊 Your Learning");
 
-    addActionCard(content, "📈  My Results",
+    addActionCard(content, "📈 My Results",
             "Track your quiz scores and progress.");
 
-    addActionCard(content, "📜  Quiz History",
+    addActionCard(content, "📜 Quiz History",
             "Review your previous quizzes.");
 
     addSectionTitle(content, "👤 Account");
@@ -92,6 +97,46 @@ protected void onCreate(Bundle savedInstanceState) {
     root.addView(scrollView);
 
     setContentView(root);
+}
+
+private void openPdfPicker() {
+    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    intent.setType("application/pdf");
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+
+    startActivityForResult(intent, PDF_REQUEST);
+}
+
+@Override
+protected void onActivityResult(int requestCode,
+                                int resultCode,
+                                Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+
+    if (requestCode == PDF_REQUEST && resultCode == RESULT_OK
+            && data != null) {
+
+        Uri pdfUri = data.getData();
+
+        if (pdfUri != null) {
+            try {
+                getContentResolver().takePersistableUriPermission(
+                        pdfUri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                );
+            } catch (Exception e) {
+                // Temporary access remains available.
+            }
+
+            Toast.makeText(
+                    this,
+                    "PDF selected successfully!",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+    }
 }
 
 private void addSectionTitle(LinearLayout layout, String title) {
@@ -130,6 +175,11 @@ private void addActionCard(LinearLayout layout,
 
     card.addView(heading);
     card.addView(detail);
+
+    if (title.contains("PDF")) {
+        card.setOnClickListener(v -> openPdfPicker());
+        card.setClickable(true);
+    }
 
     LinearLayout.LayoutParams params =
             new LinearLayout.LayoutParams(
