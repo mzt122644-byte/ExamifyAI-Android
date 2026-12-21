@@ -614,8 +614,6 @@ private void showQuizQuestions(JSONArray questions) {
 
     renderQuizPage();
 }
-
-        currentQuestions
     private void renderQuizPage() {
 
     if (currentQuestions == null ||
