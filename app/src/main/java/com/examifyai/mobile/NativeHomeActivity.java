@@ -183,6 +183,13 @@ private void showTextDialog() {
             .setPositiveButton("OK", null)
             .show();
     }
+    private void showProfile() {
+    new AlertDialog.Builder(this)
+            .setTitle("👤 My Profile")
+            .setMessage("Welcome to your Examify AI profile!\n\nAccount information will appear here.")
+            .setPositiveButton("OK", null)
+            .show();
+    }
 private void addSectionTitle(LinearLayout layout, String title) {
     TextView text = new TextView(this);
     text.setText(title);
