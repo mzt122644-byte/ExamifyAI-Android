@@ -82,7 +82,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-
+                CookieManager.getInstance().flush();
+                
                 pageLoaded = true;
 
                 long elapsed =
