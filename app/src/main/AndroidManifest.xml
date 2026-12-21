@@ -7,10 +7,20 @@
     android:theme="@android:style/Theme.Material.Light.NoActionBar"
     android:usesCleartextTraffic="false">
 
-    <activity
-        android:name=".NativeHomeActivity"
-        android:exported="true">
+<activity
+    android:name=".NativeHomeActivity"
+    android:exported="false" />
 
+<activity
+    android:name=".LoginActivity"
+    android:exported="true">
+
+    <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+    </intent-filter>
+
+</activity>
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
