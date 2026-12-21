@@ -1108,9 +1108,10 @@ private void showProfile() {
                         JSONObject profile = array.length() > 0
                                 ? array.getJSONObject(0)
                                 : new JSONObject();
-
-                        runOnUiThread(() ->
-                                displayProfile(profile, token));
+    runOnUiThread(() -> {
+    currentUserId = profile.optString("id", "");
+    displayProfile(profile, token);
+});
 
                     } catch (Exception e) {
                         runOnUiThread(() ->
