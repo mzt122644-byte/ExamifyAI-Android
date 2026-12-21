@@ -9,12 +9,24 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.EditText;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.IOException;
+
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
 
 public class NativeHomeActivity extends Activity {
 
@@ -22,7 +34,18 @@ private int backgroundColor = Color.rgb(15, 23, 42);
 private int cardColor = Color.rgb(30, 41, 59);
 private int textColor = Color.WHITE;
 
+private static final String SUPABASE_URL =
+        "https://kecfjawuemctzqvwpakk.supabase.co";
+
+private static final String SUPABASE_KEY =
+        "sb_publishable_9Rt9FRQbiCMBcgimoCDQnA_Ey_ZGLC0";
+
+private static final String FUNCTION_URL =
+        SUPABASE_URL + "/functions/v1/generate-quiz";
+
 private static final int PDF_REQUEST = 100;
+
+private final OkHttpClient client = new OkHttpClient();
 
 @Override
 protected void onCreate(Bundle savedInstanceState) {
@@ -132,14 +155,13 @@ protected void onActivityResult(int requestCode,
                 // Temporary access remains available.
             }
 
-            Toast.makeText(
-                    this,
+            Toast.makeText(this,
                     "PDF selected successfully!",
-                    Toast.LENGTH_LONG
-            ).show();
+                    Toast.LENGTH_LONG).show();
         }
     }
 }
+
 private void showTextDialog() {
 
     EditText input = new EditText(this);
@@ -151,45 +173,183 @@ private void showTextDialog() {
     new AlertDialog.Builder(this)
             .setTitle("Create Quiz from Text")
             .setView(input)
-            .setPositiveButton("Continue", (dialog, which) -> {
+            .setPositiveButton("Generate Quiz", (dialog, which) -> {
 
                 String studyText =
                         input.getText().toString().trim();
 
-                if (studyText.isEmpty()) {
+                if (studyText.length() < 80) {
                     Toast.makeText(this,
-                            "Please enter some text",
-                            Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(this,
-                            "Text received successfully!",
+                            "Please enter at least 80 characters.",
                             Toast.LENGTH_LONG).show();
+                } else {
+                    generateQuiz(studyText);
                 }
             })
             .setNegativeButton("Cancel", null)
             .show();
 }
- private void showResults() {
+
+private void generateQuiz(String material) {
+
+    Toast.makeText(this,
+            "Generating your quiz...",
+            Toast.LENGTH_SHORT).show();
+
+    try {
+        JSONObject data = new JSONObject();
+        data.put("material", material);
+        data.put("count", 10);
+        data.put("difficulty", "Medium");
+        data.put("kind", "Mixed");
+        data.put("language", "English");
+
+        RequestBody body = RequestBody.create(
+                data.toString(),
+                MediaType.parse("application/json; charset=utf-8")
+        );
+
+        Request request = new Request.Builder()
+                .url(FUNCTION_URL)
+                .post(body)
+                .addHeader("Content-Type", "application/json")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization",
+                        "Bearer " + SUPABASE_KEY)
+                .build();
+
+        client.newCall(request).enqueue(new Callback() {
+
+            @Override
+            public void onFailure(Call call, IOException e) {
+                runOnUiThread(() ->
+                        Toast.makeText(
+                                NativeHomeActivity.this,
+                                "Connection failed: " + e.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show()
+                );
+            }
+
+            @Override
+            public void onResponse(Call call, Response response)
+                    throws IOException {
+
+                String result = response.body() != null
+                        ? response.body().string() : "";
+
+                if (!response.isSuccessful()) {
+                    runOnUiThread(() ->
+                            Toast.makeText(
+                                    NativeHomeActivity.this,
+                                    "Server error: " + result,
+                                    Toast.LENGTH_LONG
+                            ).show()
+                    );
+                    return;
+                }
+
+                try {
+                    JSONObject quiz = new JSONObject(result);
+                    JSONArray questions =
+                            quiz.getJSONArray("questions");
+
+                    runOnUiThread(() ->
+                            showQuizQuestions(questions)
+                    );
+
+                } catch (Exception e) {
+                    runOnUiThread(() ->
+                            Toast.makeText(
+                                    NativeHomeActivity.this,
+                                    "Invalid quiz response.",
+                                    Toast.LENGTH_LONG
+                            ).show()
+                    );
+                }
+            }
+        });
+
+    } catch (Exception e) {
+        Toast.makeText(this,
+                "Error: " + e.getMessage(),
+                Toast.LENGTH_LONG).show();
+    }
+}
+
+private void showQuizQuestions(JSONArray questions) {
+
+    StringBuilder output = new StringBuilder();
+
+    for (int i = 0; i < questions.length(); i++) {
+
+        JSONObject question = questions.optJSONObject(i);
+
+        if (question == null) continue;
+
+        output.append(i + 1).append(". ")
+                .append(question.optString("question"))
+                .append("\n\n");
+
+        JSONArray options =
+                question.optJSONArray("options");
+
+        if (options != null) {
+            for (int j = 0; j < options.length(); j++) {
+                output.append("• ")
+                        .append(options.optString(j))
+                        .append("\n");
+            }
+        }
+
+        output.append("\nAnswer: ")
+                .append(question.optString("answer"))
+                .append("\n\nExplanation: ")
+                .append(question.optString("explanation"))
+                .append("\n\n--------------------\n\n");
+    }
+
+    ScrollView scroll = new ScrollView(this);
+
+    TextView resultText = new TextView(this);
+    resultText.setText(output.toString());
+    resultText.setTextSize(16);
+    resultText.setTextColor(Color.BLACK);
+    resultText.setPadding(20, 20, 20, 20);
+
+    scroll.addView(resultText);
+
+    new AlertDialog.Builder(this)
+            .setTitle("Your AI Quiz")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .show();
+}
+
+private void showResults() {
     new AlertDialog.Builder(this)
             .setTitle("📊 My Results")
             .setMessage("Your quiz results will appear here.\n\nNo results available yet.")
             .setPositiveButton("OK", null)
             .show();
-    }
-    private void showHistory() {
+}
+
+private void showHistory() {
     new AlertDialog.Builder(this)
             .setTitle("📜 Quiz History")
             .setMessage("Your previous quizzes will appear here.\n\nNo quiz history available yet.")
             .setPositiveButton("OK", null)
             .show();
-    }
-    private void showProfile() {
+}
+
+private void showProfile() {
     new AlertDialog.Builder(this)
             .setTitle("👤 My Profile")
             .setMessage("Welcome to your Examify AI profile!\n\nAccount information will appear here.")
             .setPositiveButton("OK", null)
             .show();
-    }
+}
+
 private void addSectionTitle(LinearLayout layout, String title) {
     TextView text = new TextView(this);
     text.setText(title);
@@ -229,24 +389,24 @@ private void addActionCard(LinearLayout layout,
 
     if (title.contains("PDF")) {
         card.setOnClickListener(v -> openPdfPicker());
-        card.setClickable(true);
     }
-if (title.contains("Text")) {
-    card.setOnClickListener(v -> showTextDialog());
-    card.setClickable(true);
-}
+
+    if (title.contains("Text")) {
+        card.setOnClickListener(v -> showTextDialog());
+    }
+
     if (title.contains("My Results")) {
-    card.setOnClickListener(v -> showResults());
-    card.setClickable(true);
+        card.setOnClickListener(v -> showResults());
     }
+
     if (title.contains("Quiz History")) {
-    card.setOnClickListener(v -> showHistory());
-    card.setClickable(true);
+        card.setOnClickListener(v -> showHistory());
     }
+
     if (title.contains("Profile")) {
-    card.setOnClickListener(v -> showProfile());
-    card.setClickable(true);
+        card.setOnClickListener(v -> showProfile());
     }
+
     LinearLayout.LayoutParams params =
             new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
