@@ -7,9 +7,9 @@
     android:theme="@android:style/Theme.Material.Light.NoActionBar"
     android:usesCleartextTraffic="false">
 
+    <!-- Native Home Screen -->
     <activity
-        android:name=".MainActivity"
-        android:configChanges="orientation|screenSize|keyboardHidden"
+        android:name=".NativeHomeActivity"
         android:exported="true">
 
         <intent-filter>
@@ -18,6 +18,13 @@
         </intent-filter>
 
     </activity>
+
+    <!-- Original WebView Activity - Backup -->
+    <activity
+        android:name=".MainActivity"
+        android:configChanges="orientation|screenSize|keyboardHidden"
+        android:exported="false" />
+
 </application>
 
 </manifest>
