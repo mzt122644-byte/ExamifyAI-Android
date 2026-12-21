@@ -243,6 +243,10 @@ if (title.contains("Text")) {
     card.setOnClickListener(v -> showHistory());
     card.setClickable(true);
     }
+    if (title.contains("Profile")) {
+    card.setOnClickListener(v -> showProfile());
+    card.setClickable(true);
+    }
     LinearLayout.LayoutParams params =
             new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
