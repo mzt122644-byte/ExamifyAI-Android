@@ -599,20 +599,148 @@ public class NativeHomeActivity extends Activity {
 
     // ---------------- QUIZ QUESTIONS ----------------
 
-    private void showQuizQuestions(JSONArray questions) {
+private void showQuizQuestions(JSONArray questions) {
 
-        if (questions == null || questions.length() == 0) {
+    if (questions == null || questions.length() == 0) {
+        Toast.makeText(this,
+                tr("No questions available."),
+                Toast.LENGTH_LONG).show();
+        return;
+    }
 
-            Toast.makeText(this,
-                    tr("No questions available."),
-                    Toast.LENGTH_LONG).show();
+    currentQuestions = questions;
+    selectedAnswers = new String[questions.length()];
+    currentQuestionIndex = 0;
 
-            return;
-        }
+    renderQuizPage();
+}
 
         currentQuestions
+    private void renderQuizPage() {
+
+    if (currentQuestions == null ||
+            currentQuestionIndex >= currentQuestions.length()) {
+        showQuizScore();
+        return;
+    }
+
+    try {
+        JSONObject question =
+                currentQuestions.getJSONObject(currentQuestionIndex);
+
+        JSONArray options = question.optJSONArray("options");
+
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(24, 30, 24, 25);
+        layout.setBackgroundColor(backgroundColor);
+
+        TextView progress = new TextView(this);
+        progress.setText(
+                tr("Question") + " " +
+                (currentQuestionIndex + 1) + " / " +
+                currentQuestions.length()
+        );
+        progress.setTextColor(Color.rgb(0, 212, 255));
+        progress.setTextSize(16);
+        progress.setTypeface(null, Typeface.BOLD);
+
+        layout.addView(progress);
+
+        TextView title = new TextView(this);
+        title.setText(question.optString("question"));
+        title.setTextColor(textColor);
+        title.setTextSize(21);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setPadding(0, 25, 0, 25);
+
+        layout.addView(title);
+
+        RadioGroup group = new RadioGroup(this);
+        group.setOrientation(RadioGroup.VERTICAL);
+
+        if (options != null) {
+            for (int i = 0; i < options.length(); i++) {
+                RadioButton option = new RadioButton(this);
+                option.setText(options.optString(i));
+                option.setTextColor(textColor);
+                option.setTextSize(16);
+                option.setPadding(8, 12, 8, 12);
+                option.setId(View.generateViewId());
+
+                group.addView(option);
+
+                if (selectedAnswers[currentQuestionIndex] != null &&
+                        selectedAnswers[currentQuestionIndex]
+                                .equals(options.optString(i))) {
+                    option.setChecked(true);
+                }
+            }
+        }
+
+        group.setOnCheckedChangeListener((radioGroup, checkedId) -> {
+            RadioButton selected = findViewById(checkedId);
+            if (selected != null) {
+                selectedAnswers[currentQuestionIndex] =
+                        selected.getText().toString();
+            }
+        });
+
+        layout.addView(group);
+
+        TextView next = new TextView(this);
+        next.setText(currentQuestionIndex ==
+                currentQuestions.length() - 1
+                ? tr("Finish Quiz")
+                : tr("Next Question"));
+
+        next.setTextColor(Color.WHITE);
+        next.setTextSize(17);
+        next.setTypeface(null, Typeface.BOLD);
+        next.setGravity(Gravity.CENTER);
+        next.setPadding(15, 18, 15, 18);
+        next.setBackgroundColor(Color.rgb(0, 150, 180));
+
+        next.setOnClickListener(v -> {
+            if (selectedAnswers[currentQuestionIndex] == null) {
+                Toast.makeText(this,
+                        tr("Please select an answer."),
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex < currentQuestions.length()) {
+                renderQuizPage();
+            } else {
+                showQuizScore();
+            }
+        });
+
+        LinearLayout.LayoutParams buttonParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        buttonParams.setMargins(0, 30, 0, 0);
+        layout.addView(next, buttonParams);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(layout);
+
+        setContentView(scroll);
+
+    } catch (Exception e) {
+        Toast.makeText(this,
+                "Quiz error: " + e.getMessage(),
+                Toast.LENGTH_LONG).show();
+    }
+}
 private void showQuizScore() {
-    int total = questions.length();
+
+    int total = currentQuestions.length();
     int score = 0;
 
     JSONArray review = new JSONArray();
@@ -620,9 +748,21 @@ private void showQuizScore() {
 
     for (int i = 0; i < total; i++) {
         try {
-            JSONObject q = questions.getJSONObject(i);
-            int selected = answers.optInt(i, -1);
+            JSONObject q = currentQuestions.getJSONObject(i);
+            JSONArray options = q.optJSONArray("options");
+
             int correct = q.optInt("answer", -1);
+            String selectedText = selectedAnswers[i];
+            int selected = -1;
+
+            if (options != null) {
+                for (int j = 0; j < options.length(); j++) {
+                    if (options.optString(j).equals(selectedText)) {
+                        selected = j;
+                        break;
+                    }
+                }
+            }
 
             boolean isCorrect = selected == correct;
 
@@ -637,7 +777,7 @@ private void showQuizScore() {
             item.put("selected", selected);
             item.put("correct", correct);
             item.put("isCorrect", isCorrect);
-            item.put("options", q.optJSONArray("options"));
+            item.put("options", options);
 
             review.put(item);
 
@@ -652,21 +792,66 @@ private void showQuizScore() {
 
     new AlertDialog.Builder(this)
             .setTitle(tr("Quiz Completed!"))
-            .setMessage(
-                    tr("Your score: ") + finalScore + " / " + total
-                            + "\n" + tr("Accuracy: ")
-                            + (total == 0 ? 0 : (finalScore * 100 / total)) + "%"
-            )
-            .setPositiveButton(tr("Finish"), (dialog, which) -> buildHomeScreen())
-            .setNegativeButton(tr("Review mistakes"), (dialog, which) -> {
-                showMistakes(mistakes);
-            })
-            .setNeutralButton(tr("Review answers"), (dialog, which) -> {
-                showSavedQuizDetails(review, finalScore, total);
-            })
+            .setMessage(tr("Your score: ") + finalScore + " / " + total)
+            .setPositiveButton(tr("Finish"),
+                    (dialog, which) -> buildHomeScreen())
+            .setNegativeButton(tr("Review mistakes"),
+                    (dialog, which) -> showMistakes(mistakes))
+            .setNeutralButton(tr("Review answers"),
+                    (dialog, which) ->
+                            showSavedQuizDetails(review, finalScore, total))
             .show();
 }
+private void showMistakes(JSONArray mistakes) {
 
+    if (mistakes == null || mistakes.length() == 0) {
+        new AlertDialog.Builder(this)
+                .setTitle(tr("Great Job!"))
+                .setMessage(tr("You answered all questions correctly!"))
+                .setPositiveButton(tr("OK"), null)
+                .show();
+        return;
+    }
+
+    StringBuilder result = new StringBuilder();
+
+    for (int i = 0; i < mistakes.length(); i++) {
+        JSONObject question = mistakes.optJSONObject(i);
+
+        if (question == null) continue;
+
+        result.append(i + 1)
+                .append(". ")
+                .append(question.optString("question"))
+                .append("\n");
+
+        JSONArray options = question.optJSONArray("options");
+        int answer = question.optInt("answer", -1);
+
+        if (options != null && answer >= 0 &&
+                answer < options.length()) {
+            result.append(tr("Correct answer: "))
+                    .append(options.optString(answer))
+                    .append("\n\n");
+        }
+    }
+
+    ScrollView scroll = new ScrollView(this);
+
+    TextView text = new TextView(this);
+    text.setText(result.toString());
+    text.setTextSize(16);
+    text.setTextColor(textColor);
+    text.setPadding(24, 20, 24, 20);
+
+    scroll.addView(text);
+
+    new AlertDialog.Builder(this)
+            .setTitle(tr("Review Mistakes"))
+            .setView(scroll)
+            .setPositiveButton(tr("Close"), null)
+            .show();
+}
 private void saveQuizResult(int score, int total, JSONArray review) {
     try {
         JSONObject result = new JSONObject();
