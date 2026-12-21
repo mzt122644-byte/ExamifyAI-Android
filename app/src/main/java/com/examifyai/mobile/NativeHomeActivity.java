@@ -1336,7 +1336,7 @@ private Activity thisActivity() {
 
 private void getAccessToken(ProfileTokenCallback callback) {
     SharedPreferences prefs =
-            getSharedPreferences("ExamifyAuth", MODE_PRIVATE);
+            getSharedPreferences("ExamifySession", MODE_PRIVATE);
 
     String token = prefs.getString("access_token", "");
 
