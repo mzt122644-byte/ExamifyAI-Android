@@ -1441,4 +1441,30 @@ private void addActionCard(LinearLayout layout, String title, String subtitle) {
     params.setMargins(0, 0, 0, 12);
     layout.addView(card, params);
 }
+    private void updateThemeColors() {
+    if (darkMode) {
+        backgroundColor = Color.rgb(15, 23, 42);
+        cardColor = Color.rgb(30, 41, 59);
+        textColor = Color.WHITE;
+    } else {
+        backgroundColor = Color.rgb(245, 247, 250);
+        cardColor = Color.WHITE;
+        textColor = Color.rgb(25, 35, 50);
+    }
+}
+
+private void toggleTheme() {
+    darkMode = !darkMode;
+    getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
+            .putBoolean("dark_mode", darkMode).apply();
+    updateThemeColors();
+    recreate();
+}
+
+private void toggleLanguage() {
+    arabicMode = !arabicMode;
+    getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
+            .putBoolean("arabic_mode", arabicMode).apply();
+    recreate();
+}
 }
