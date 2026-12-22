@@ -288,7 +288,14 @@ private String tr(String text) {
         content.setOrientation(LinearLayout.VERTICAL);
         applyDirection(content);
         content.setPadding(22, 35, 22, 30);
-
+        TextView menuButton = new TextView(this);
+        menuButton.setText("☰");
+        menuButton.setTextSize(30);
+        menuButton.setTextColor(textColor);
+        menuButton.setGravity(Gravity.END);
+        menuButton.setPadding(0, 0, 5, 20);
+        menuButton.setOnClickListener(v -> showSidebar());
+        content.addView(menuButton);
         TextView logo = new TextView(this);
         logo.setText("🎓 Examify AI");
         logo.setTextSize(27);
