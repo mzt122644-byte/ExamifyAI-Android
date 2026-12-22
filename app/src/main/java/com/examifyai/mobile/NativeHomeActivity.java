@@ -1210,7 +1210,6 @@ private void showSavedQuizDetails(
 
     for (int i = 0; i < review.length(); i++) {
         JSONObject item = review.optJSONObject(i);
-
         if (item == null) continue;
 
         details.append(i + 1)
@@ -1242,12 +1241,15 @@ private void showSavedQuizDetails(
     }
 
     ScrollView scroll = new ScrollView(this);
+    scroll.setBackgroundColor(cardColor);
 
     TextView text = new TextView(this);
     text.setText(details.toString());
-    text.setTextSize(15);
-    text.setPadding(24, 20, 24, 20);
+    text.setTextSize(16);
     text.setTextColor(textColor);
+    text.setBackgroundColor(cardColor);
+    text.setPadding(24, 20, 24, 20);
+    applyDirection(text);
 
     scroll.addView(text);
 
@@ -1257,7 +1259,6 @@ private void showSavedQuizDetails(
             .setPositiveButton(tr("Close"), null)
             .show();
 }
-
 /* ================= PROFILE ================= */
 
 private void showProfile() {
