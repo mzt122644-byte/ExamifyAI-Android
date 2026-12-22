@@ -890,16 +890,15 @@ private void showMistakes(JSONArray mistakes) {
                 .append("\n\n");
     }
 
-    ScrollView scroll = new ScrollView(this);
+ScrollView scroll = new ScrollView(this);
 
-    TextView text = new TextView(this);
-    text.setText(result.toString());
-    text.setTextSize(16);
-    text.setTextColor(textColor);
-    text.setPadding(24, 20, 24, 20);
+TextView text = new TextView(this);
+text.setText(result.toString());
+text.setTextSize(16);
+text.setTextColor(textColor);
+text.setPadding(24, 20, 24, 20);
 
-    scroll.addView(text);
-
+scroll.addView(text);
     new AlertDialog.Builder(this)
             .setTitle(tr("Review Mistakes"))
             .setView(scroll)
