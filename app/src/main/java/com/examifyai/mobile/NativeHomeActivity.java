@@ -906,6 +906,54 @@ private void showMistakes(JSONArray mistakes) {
             .setPositiveButton(tr("Close"), null)
             .show();
 }
+    private void saveQuizResult(
+int score,
+int total,
+JSONArray review
+) {
+try {
+JSONArray history = getSavedHistory();
+
+    JSONObject quiz = new JSONObject();
+    quiz.put("score", score);
+    quiz.put("total", total);
+    quiz.put("percentage",
+            total == 0 ? 0 : score * 100 / total);
+    quiz.put("date", System.currentTimeMillis());
+    quiz.put("review", review);
+
+    history.put(quiz);
+
+    getSharedPreferences(HISTORY_PREFS, MODE_PRIVATE)
+            .edit()
+            .putString(HISTORY_KEY, history.toString())
+            .apply();
+
+} catch (Exception e) {
+    e.printStackTrace();
+}
+
+}
+
+private JSONArray getSavedHistory() {
+try {
+SharedPreferences prefs =
+getSharedPreferences(HISTORY_PREFS, MODE_PRIVATE);
+
+    String saved = prefs.getString(HISTORY_KEY, "[]");
+
+    return new JSONArray(saved);
+
+} catch (Exception e) {
+    e.printStackTrace();
+    return new JSONArray();
+}
+
+}
+
+private void showResults() {
+showHistory();
+}
 private void showHistory() {
     JSONArray history = getSavedHistory();
 
