@@ -215,7 +215,6 @@ private String tr(String text) {
         default: return text;
     }
 }
-}
     // ---------------- SPLASH SCREEN ----------------
 
     @Override
