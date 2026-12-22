@@ -2,6 +2,9 @@ package com.examifyai.mobile;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
+import android.view.Window;
+import android.view.WindowManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
