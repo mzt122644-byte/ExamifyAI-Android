@@ -906,51 +906,6 @@ private void showMistakes(JSONArray mistakes) {
             .setPositiveButton(tr("Close"), null)
             .show();
 }
-
-private void showResults() {
-    JSONArray history = getSavedHistory();
-
-    int quizzes = history.length();
-    int totalQuestions = 0;
-    int totalCorrect = 0;
-    int bestScore = 0;
-
-    for (int i = 0; i < history.length(); i++) {
-        JSONObject item = history.optJSONObject(i);
-
-        if (item == null) continue;
-
-        int score = item.optInt("score", 0);
-        int total = item.optInt("total", 0);
-
-        totalCorrect += score;
-        totalQuestions += total;
-
-        int percentage = total == 0 ? 0 : score * 100 / total;
-
-        if (percentage > bestScore) {
-            bestScore = percentage;
-        }
-    }
-
-    int accuracy = totalQuestions == 0
-            ? 0
-            : totalCorrect * 100 / totalQuestions;
-
-    String message =
-            tr("Quizzes") + ": " + quizzes
-                    + "\n" + tr("Questions") + ": " + totalQuestions
-                    + "\n" + tr("Correct answers") + ": " + totalCorrect
-                    + "\n" + tr("Accuracy") + ": " + accuracy + "%"
-                    + "\n" + tr("Best score") + ": " + bestScore + "%";
-
-    new AlertDialog.Builder(this)
-            .setTitle(tr("My Results"))
-            .setMessage(message)
-            .setPositiveButton(tr("Close"), null)
-            .show();
-}
-
 private void showHistory() {
     JSONArray history = getSavedHistory();
 
