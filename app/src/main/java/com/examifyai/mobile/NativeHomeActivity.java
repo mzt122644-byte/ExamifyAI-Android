@@ -1569,6 +1569,72 @@ private void showProfileError(String message) {
 interface ProfileTokenCallback {
     void onTokenReceived(String token);
 }
+    private void showSidebar() {
+    Dialog sidebar = new Dialog(this);
+
+    LinearLayout menu = new LinearLayout(this);
+    menu.setOrientation(LinearLayout.VERTICAL);
+    menu.setPadding(25, 30, 25, 30);
+    menu.setBackgroundColor(cardColor);
+    applyDirection(menu);
+
+    String[] options = {
+            "👤 " + tr("My Profile"),
+            "⚙️ " + tr("Settings"),
+            darkMode ? "☀️ " + tr("Light Mode")
+                     : "🌙 " + tr("Dark Mode"),
+            "🌐 " + tr("Language")
+    };
+
+    for (int i = 0; i < options.length; i++) {
+        final int index = i;
+
+        TextView item = new TextView(this);
+        item.setText(options[i]);
+        item.setTextSize(17);
+        item.setTextColor(textColor);
+        item.setPadding(10, 20, 10, 20);
+        applyDirection(item);
+
+        item.setOnClickListener(v -> {
+            sidebar.dismiss();
+
+            if (index == 0) {
+                showProfile();
+            } else if (index == 1) {
+                toggleLanguage();
+            } else if (index == 2) {
+                toggleTheme();
+            } else {
+                toggleLanguage();
+            }
+        });
+
+        menu.addView(item);
+    }
+
+    sidebar.setContentView(menu);
+
+    Window window = sidebar.getWindow();
+    if (window != null) {
+        window.setBackgroundDrawableResource(
+                android.R.color.transparent);
+        window.setLayout(
+                (int) (280 * getResources().getDisplayMetrics().density),
+                WindowManager.LayoutParams.MATCH_PARENT);
+        window.setGravity(arabicMode
+                ? Gravity.RIGHT : Gravity.LEFT);
+    }
+
+    sidebar.show();
+
+    window = sidebar.getWindow();
+    if (window != null) {
+        window.setLayout(
+                (int) (280 * getResources().getDisplayMetrics().density),
+                WindowManager.LayoutParams.MATCH_PARENT);
+    }
+}
     private void loadAppSettings() {
     SharedPreferences prefs = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE);
     darkMode = prefs.getBoolean("dark_mode", true);
