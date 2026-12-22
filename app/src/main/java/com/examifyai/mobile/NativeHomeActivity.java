@@ -1362,4 +1362,83 @@ private void showProfileError(String message) {
 interface ProfileTokenCallback {
     void onTokenReceived(String token);
 }
+    private void loadAppSettings() {
+    SharedPreferences prefs = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE);
+    darkMode = prefs.getBoolean("dark_mode", true);
+    arabicMode = prefs.getBoolean("arabic_mode", false);
+    updateThemeColors();
+}
+
+private void applyDirection(View view) {
+    view.setLayoutDirection(arabicMode
+            ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+
+    if (view instanceof TextView) {
+        ((TextView) view).setTextAlignment(arabicMode
+                ? View.TEXT_ALIGNMENT_VIEW_END
+                : View.TEXT_ALIGNMENT_VIEW_START);
+    }
+}
+
+private void addSectionTitle(LinearLayout layout, String title) {
+    TextView text = new TextView(this);
+    text.setText(title);
+    text.setTextSize(19);
+    text.setTextColor(textColor);
+    text.setTypeface(null, Typeface.BOLD);
+    text.setPadding(0, 18, 0, 12);
+    applyDirection(text);
+    layout.addView(text);
+}
+
+private void addActionCard(LinearLayout layout, String title, String subtitle) {
+    LinearLayout card = new LinearLayout(this);
+    card.setOrientation(LinearLayout.VERTICAL);
+    card.setPadding(18, 18, 18, 18);
+    applyDirection(card);
+
+    GradientDrawable shape = new GradientDrawable();
+    shape.setColor(cardColor);
+    shape.setCornerRadius(20);
+    card.setBackground(shape);
+
+    TextView heading = new TextView(this);
+    heading.setText(title);
+    heading.setTextSize(17);
+    heading.setTextColor(textColor);
+    heading.setTypeface(null, Typeface.BOLD);
+    applyDirection(heading);
+
+    TextView detail = new TextView(this);
+    detail.setText(subtitle);
+    detail.setTextSize(13);
+    detail.setTextColor(darkMode ? Color.LTGRAY : Color.DKGRAY);
+    detail.setPadding(0, 8, 0, 0);
+    applyDirection(detail);
+
+    card.addView(heading);
+    card.addView(detail);
+
+    if (title.contains("PDF") || title.contains("ملف PDF")) {
+        card.setOnClickListener(v -> openPdfPicker());
+    } else if (title.contains("Text") || title.contains("نص")) {
+        card.setOnClickListener(v -> showTextDialog());
+    } else if (title.contains("My Results") || title.contains("نتائجي")) {
+        card.setOnClickListener(v -> showResults());
+    } else if (title.contains("Quiz History") || title.contains("سجل الاختبارات")) {
+        card.setOnClickListener(v -> showHistory());
+    } else if (title.contains("Profile") || title.contains("الملف الشخصي")) {
+        card.setOnClickListener(v -> showProfile());
+    } else if (title.contains("Theme") || title.contains("المظهر")) {
+        card.setOnClickListener(v -> toggleTheme());
+    } else if (title.contains("Language") || title.contains("اللغة")) {
+        card.setOnClickListener(v -> toggleLanguage());
+    }
+
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT);
+    params.setMargins(0, 0, 0, 12);
+    layout.addView(card, params);
+}
 }
