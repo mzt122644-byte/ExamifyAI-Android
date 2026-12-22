@@ -83,7 +83,9 @@ public class NativeHomeActivity extends Activity {
     private JSONArray currentQuestions;
     private String[] selectedAnswers;
     private int currentQuestionIndex = 0;
-
+    private String tr(String text) {
+    return text;
+}
     // ---------------- SPLASH SCREEN ----------------
 
     @Override
