@@ -744,9 +744,7 @@ private void showQuizQuestions(JSONArray questions) {
     selectedAnswers = new String[questions.length()];
     currentQuestionIndex = 0;
 
-    renderQuizPage();
-}
-    private void renderQuizPage() {
+private void renderQuizPage() {
 
     if (currentQuestions == null ||
             currentQuestionIndex >= currentQuestions.length()) {
@@ -760,10 +758,46 @@ private void showQuizQuestions(JSONArray questions) {
 
         JSONArray options = question.optJSONArray("options");
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(24, 30, 24, 25);
-        layout.setBackgroundColor(backgroundColor);
+        int pageBg = darkMode
+                ? Color.rgb(15, 23, 42)
+                : Color.rgb(238, 232, 255);
+
+        int cardBg = darkMode
+                ? Color.rgb(30, 41, 59)
+                : Color.rgb(250, 247, 255);
+
+        int mainText = darkMode
+                ? Color.WHITE
+                : Color.rgb(45, 35, 75);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(pageBg);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setGravity(Gravity.CENTER);
+        container.setPadding(22, 25, 22, 25);
+
+        scroll.addView(container);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(22, 25, 22, 25);
+
+        android.graphics.drawable.GradientDrawable cardBgShape =
+                new android.graphics.drawable.GradientDrawable();
+        cardBgShape.setColor(cardBg);
+        cardBgShape.setCornerRadius(28);
+        cardBgShape.setStroke(2, Color.rgb(155, 110, 230));
+
+        card.setBackground(cardBgShape);
+
+        container.addView(card,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                ));
 
         TextView progress = new TextView(this);
         progress.setText(
@@ -771,20 +805,23 @@ private void showQuizQuestions(JSONArray questions) {
                 (currentQuestionIndex + 1) + " / " +
                 currentQuestions.length()
         );
-        progress.setTextColor(Color.rgb(0, 212, 255));
+        progress.setTextColor(Color.rgb(155, 110, 230));
         progress.setTextSize(16);
         progress.setTypeface(null, Typeface.BOLD);
+        progress.setGravity(Gravity.CENTER);
+        progress.setPadding(0, 0, 0, 22);
 
-        layout.addView(progress);
+        card.addView(progress);
 
         TextView title = new TextView(this);
         title.setText(question.optString("question"));
-        title.setTextColor(textColor);
+        title.setTextColor(mainText);
         title.setTextSize(21);
         title.setTypeface(null, Typeface.BOLD);
-        title.setPadding(0, 25, 0, 25);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(5, 15, 5, 25);
 
-        layout.addView(title);
+        card.addView(title);
 
         RadioGroup group = new RadioGroup(this);
         group.setOrientation(RadioGroup.VERTICAL);
@@ -793,7 +830,7 @@ private void showQuizQuestions(JSONArray questions) {
             for (int i = 0; i < options.length(); i++) {
                 RadioButton option = new RadioButton(this);
                 option.setText(options.optString(i));
-                option.setTextColor(textColor);
+                option.setTextColor(mainText);
                 option.setTextSize(16);
                 option.setPadding(8, 12, 8, 12);
                 option.setId(View.generateViewId());
@@ -816,7 +853,7 @@ private void showQuizQuestions(JSONArray questions) {
             }
         });
 
-        layout.addView(group);
+        card.addView(group);
 
         TextView next = new TextView(this);
         next.setText(currentQuestionIndex ==
@@ -828,8 +865,22 @@ private void showQuizQuestions(JSONArray questions) {
         next.setTextSize(17);
         next.setTypeface(null, Typeface.BOLD);
         next.setGravity(Gravity.CENTER);
-        next.setPadding(15, 18, 15, 18);
-        next.setBackgroundColor(Color.rgb(0, 150, 180));
+        next.setPadding(15, 17, 15, 17);
+
+        android.graphics.drawable.GradientDrawable buttonBg =
+                new android.graphics.drawable.GradientDrawable();
+        buttonBg.setColor(Color.rgb(125, 85, 205));
+        buttonBg.setCornerRadius(18);
+        next.setBackground(buttonBg);
+
+        LinearLayout.LayoutParams buttonParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        buttonParams.setMargins(0, 28, 0, 0);
+        card.addView(next, buttonParams);
 
         next.setOnClickListener(v -> {
             if (selectedAnswers[currentQuestionIndex] == null) {
@@ -848,17 +899,10 @@ private void showQuizQuestions(JSONArray questions) {
             }
         });
 
-        LinearLayout.LayoutParams buttonParams =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-
-        buttonParams.setMargins(0, 30, 0, 0);
-        layout.addView(next, buttonParams);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(layout);
+        applyDirection(container);
+        applyDirection(card);
+        applyDirection(title);
+        applyDirection(group);
 
         setContentView(scroll);
 
