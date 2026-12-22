@@ -86,7 +86,7 @@ public class NativeHomeActivity extends Activity {
 private String tr(String text) {
     boolean isArabic = getSharedPreferences(
             "ExamifySettings", MODE_PRIVATE
-    ).getBoolean("arabic", false);
+).getBoolean("arabic_mode", false);
 
     if (!isArabic) return text;
 
