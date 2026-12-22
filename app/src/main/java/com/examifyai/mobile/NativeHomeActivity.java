@@ -1360,3 +1360,4 @@ private void showProfileError(String message) {
 interface ProfileTokenCallback {
     void onTokenReceived(String token);
 }
+}
