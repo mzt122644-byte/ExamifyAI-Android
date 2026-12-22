@@ -850,14 +850,44 @@ private void showMistakes(JSONArray mistakes) {
                 .append("\n");
 
         JSONArray options = question.optJSONArray("options");
-        int answer = question.optInt("answer", -1);
+        Object rawAnswer = question.opt("answer");
 
-        if (options != null && answer >= 0 &&
-                answer < options.length()) {
-            result.append(tr("Correct answer: "))
-                    .append(options.optString(answer))
-                    .append("\n\n");
+        String correctText = "";
+
+        if (rawAnswer instanceof Number) {
+            int answer = ((Number) rawAnswer).intValue();
+
+            if (options != null && answer >= 0
+                    && answer < options.length()) {
+                correctText = options.optString(answer);
+            }
+
+        } else if (rawAnswer != null) {
+            String answerText = rawAnswer.toString().trim();
+
+            if (options != null) {
+                try {
+                    int answer = Integer.parseInt(answerText);
+
+                    if (answer >= 0 && answer < options.length()) {
+                        correctText = options.optString(answer);
+                    }
+                } catch (NumberFormatException e) {
+                    for (int j = 0; j < options.length(); j++) {
+                        if (options.optString(j).trim()
+                                .equalsIgnoreCase(answerText)) {
+                            correctText = options.optString(j);
+                            break;
+                        }
+                    }
+                }
+            }
         }
+
+        result.append(tr("Correct answer: "))
+                .append(correctText.isEmpty()
+                        ? "Not available" : correctText)
+                .append("\n\n");
     }
 
     ScrollView scroll = new ScrollView(this);
@@ -875,42 +905,6 @@ private void showMistakes(JSONArray mistakes) {
             .setView(scroll)
             .setPositiveButton(tr("Close"), null)
             .show();
-}
-private void saveQuizResult(int score, int total, JSONArray review) {
-    try {
-        JSONObject result = new JSONObject();
-
-        result.put("score", score);
-        result.put("total", total);
-        result.put("percentage",
-                total == 0 ? 0 : (score * 100 / total));
-        result.put("date", System.currentTimeMillis());
-        result.put("review", review);
-
-        JSONArray history = getSavedHistory();
-        history.put(result);
-
-        getSharedPreferences("ExamifyQuizHistory", MODE_PRIVATE)
-                .edit()
-                .putString("saved_quizzes", history.toString())
-                .apply();
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-}
-
-private JSONArray getSavedHistory() {
-    try {
-        String saved = getSharedPreferences(
-                "ExamifyQuizHistory", MODE_PRIVATE
-        ).getString("saved_quizzes", "[]");
-
-        return new JSONArray(saved);
-
-    } catch (Exception e) {
-        return new JSONArray();
-    }
 }
 
 private void showResults() {
