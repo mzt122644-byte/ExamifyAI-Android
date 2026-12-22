@@ -1020,12 +1020,15 @@ private void showMistakes(JSONArray mistakes) {
     }
 
 ScrollView scroll = new ScrollView(this);
+scroll.setBackgroundColor(cardColor);
 
 TextView text = new TextView(this);
 text.setText(result.toString());
 text.setTextSize(16);
 text.setTextColor(textColor);
+text.setBackgroundColor(cardColor);
 text.setPadding(24, 20, 24, 20);
+applyDirection(text);
 
 scroll.addView(text);
     new AlertDialog.Builder(this)
