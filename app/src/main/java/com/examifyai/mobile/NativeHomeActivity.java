@@ -743,7 +743,8 @@ private void showQuizQuestions(JSONArray questions) {
     currentQuestions = questions;
     selectedAnswers = new String[questions.length()];
     currentQuestionIndex = 0;
-
+renderQuizPage();
+}
 private void renderQuizPage() {
 
     if (currentQuestions == null ||
