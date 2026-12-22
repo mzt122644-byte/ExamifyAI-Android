@@ -85,19 +85,23 @@ public class NativeHomeActivity extends Activity {
     private int currentQuestionIndex = 0;
 private String tr(String text) {
     boolean isArabic = getSharedPreferences(
-            "ExamifySettings", MODE_PRIVATE
-).getBoolean("arabic_mode", false);
+            SETTINGS_PREFS, MODE_PRIVATE
+    ).getBoolean("arabic_mode", false);
 
     if (!isArabic) return text;
 
     switch (text) {
+
         case "Great Job!": return "أحسنتِ!";
         case "You answered all questions correctly!":
             return "أجبتِ عن جميع الأسئلة بشكل صحيح!";
         case "OK": return "حسناً";
         case "Correct answer:": return "الإجابة الصحيحة:";
+        case "Correct answer: ": return "الإجابة الصحيحة: ";
         case "Not available": return "غير متاحة";
         case "Review Mistakes": return "مراجعة الأخطاء";
+        case "Review mistakes": return "مراجعة الأخطاء";
+        case "Review answers": return "مراجعة الإجابات";
         case "Close": return "إغلاق";
         case "Finish Quiz": return "إنهاء الاختبار";
         case "Your Score": return "نتيجتك";
@@ -108,8 +112,109 @@ private String tr(String text) {
         case "Language": return "اللغة";
         case "Arabic": return "العربية";
         case "English": return "الإنجليزية";
+
+        case "Turn Learning into Testing.":
+            return "حوّلي التعلم إلى اختبار.";
+        case "Preparing your learning space...":
+            return "جارٍ تجهيز مساحة التعلم...";
+        case "Welcome Back!": return "أهلاً بعودتك!";
+        case "Ready to test your knowledge?":
+            return "هل أنتِ مستعدة لاختبار معرفتك؟";
+
+        case "📚 Create Your Quiz": return "📚 أنشئي اختبارك";
+        case "📄 Quiz from PDF": return "📄 اختبار من PDF";
+        case "Upload a PDF and generate an AI quiz.":
+            return "ارفعي ملف PDF وأنشئي اختباراً بالذكاء الاصطناعي.";
+        case "✍️ Quiz from Text": return "✍️ اختبار من نص";
+        case "Enter your text and create questions.":
+            return "أدخلي النص وأنشئي الأسئلة.";
+        case "📊 Your Learning": return "📊 تعلمك";
+        case "📈 My Results": return "📈 نتائجي";
+        case "Track your quiz scores and progress.":
+            return "تابعي درجات اختباراتك وتقدمك.";
+        case "📜 Quiz History": return "📜 سجل الاختبارات";
+        case "Review your previous quizzes.":
+            return "راجعي اختباراتك السابقة.";
+        case "👤 Account": return "👤 الحساب";
+        case "Manage your personal information.":
+            return "إدارة معلوماتك الشخصية.";
+        case "⚙️ App Settings": return "⚙️ إعدادات التطبيق";
+        case "🌙 Theme": return "🌙 المظهر";
+        case "Switch between dark and light mode.":
+            return "التبديل بين الوضع الداكن والفاتح.";
+        case "🌐 Language": return "🌐 اللغة";
+        case "Switch between Arabic and English":
+            return "التبديل بين العربية والإنجليزية.";
+        case "Examify AI • Learn Smarter":
+            return "Examify AI • تعلمي بذكاء";
+        case "✨ Learning Dashboard":
+            return "✨ لوحة التعلم";
+
+        case "No activity yet": return "لا يوجد نشاط حتى الآن";
+        case "Quizzes": return "الاختبارات";
+        case "Accuracy": return "الدقة";
+        case "Best score": return "أفضل نتيجة";
+        case "Latest activity: ": return "آخر نشاط: ";
+
+        case "Reading PDF...": return "جارٍ قراءة ملف PDF...";
+        case "Could not read PDF text":
+            return "تعذرت قراءة نص ملف PDF";
+        case "This PDF may be scanned or contain no selectable text. Please try another PDF.":
+            return "قد يكون الملف ممسوحاً ضوئياً أو لا يحتوي على نص قابل للتحديد. جرّبي ملفاً آخر.";
+        case "PDF text extracted. Creating your quiz...":
+            return "تم استخراج النص. جارٍ إنشاء الاختبار...";
+        case "PDF reading failed": return "فشلت قراءة ملف PDF";
+        case "Could not extract text from this PDF: ":
+            return "تعذر استخراج النص من هذا الملف: ";
+
+        case "Enter your study text here...":
+            return "أدخلي نصك الدراسي هنا...";
+        case "Create Quiz from Text":
+            return "إنشاء اختبار من النص";
+        case "Generate Quiz": return "إنشاء الاختبار";
+        case "Please enter at least 80 characters.":
+            return "يرجى إدخال 80 حرفاً على الأقل.";
+        case "Cancel": return "إلغاء";
+        case "Generating your quiz...":
+            return "جارٍ إنشاء الاختبار...";
+        case "Connection failed: ": return "فشل الاتصال: ";
+        case "No questions available.":
+            return "لا توجد أسئلة متاحة.";
+        case "Question": return "السؤال";
+        case "Next Question": return "السؤال التالي";
+        case "Please select an answer.":
+            return "يرجى اختيار إجابة.";
+        case "Quiz Completed!": return "اكتمل الاختبار!";
+        case "Your score: ": return "نتيجتك: ";
+        case "Finish": return "إنهاء";
+
+        case "No quizzes yet.": return "لا توجد اختبارات بعد.";
+        case "Quiz": return "اختبار";
+        case "Quiz Details": return "تفاصيل الاختبار";
+        case "No review data available.":
+            return "لا توجد بيانات للمراجعة.";
+        case "Score": return "النتيجة";
+        case "Quiz Review": return "مراجعة الاختبار";
+
+        case "Please sign in first.":
+            return "يرجى تسجيل الدخول أولاً.";
+        case "Full Name": return "الاسم الكامل";
+        case "About Me": return "نبذة عني";
+        case "Email Address": return "البريد الإلكتروني";
+        case "Personal Information": return "المعلومات الشخصية";
+        case "Account Information": return "معلومات الحساب";
+        case "Created at: ": return "تاريخ الإنشاء: ";
+        case "Updated at: ": return "تاريخ التحديث: ";
+        case "My Profile": return "ملفي الشخصي";
+        case "Save Changes": return "حفظ التغييرات";
+        case "Profile updated successfully":
+            return "تم تحديث الملف الشخصي بنجاح";
+        case "Profile Error": return "خطأ في الملف الشخصي";
+        case "Unknown error": return "خطأ غير معروف";
+
         default: return text;
     }
+}
 }
     // ---------------- SPLASH SCREEN ----------------
 
