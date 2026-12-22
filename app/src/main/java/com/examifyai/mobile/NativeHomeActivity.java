@@ -1269,6 +1269,10 @@ private String formatProfileDate(long timestamp) {
 }
 
 private void saveProfile(String name, String bio, String token) {
+    if (currentUserId.isEmpty()) {
+    showProfileError("User ID not found. Please reopen Profile.");
+    return;
+    }
     try {
         JSONObject data = new JSONObject();
         data.put("name", name);
