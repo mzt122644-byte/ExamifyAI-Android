@@ -347,21 +347,6 @@ private String tr(String text) {
                 tr("📜 Quiz History"),
                 tr("Review your previous quizzes."));
 
-        addSectionTitle(content, tr("👤 Account"));
-
-        addActionCard(content,
-                tr("Profile"),
-                tr("Manage your personal information."));
-
-        addSectionTitle(content, tr("⚙️ App Settings"));
-
-        addActionCard(content,
-                tr("🌙 Theme"),
-                tr("Switch between dark and light mode."));
-
-        addActionCard(content,
-                tr("🌐 Language"),
-                tr("Switch between Arabic and English."));
 
         TextView footer = new TextView(this);
         footer.setText(tr("Examify AI • Learn Smarter"));
