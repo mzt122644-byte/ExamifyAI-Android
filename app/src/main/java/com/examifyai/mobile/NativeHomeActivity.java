@@ -741,67 +741,90 @@ private void showQuizQuestions(JSONArray questions) {
 }
 private void showQuizScore() {
 
-    int total = currentQuestions.length();
-    int score = 0;
+int total = currentQuestions.length();
+int score = 0;
 
-    JSONArray review = new JSONArray();
-    JSONArray mistakes = new JSONArray();
+JSONArray review = new JSONArray();
+JSONArray mistakes = new JSONArray();
 
-    for (int i = 0; i < total; i++) {
-        try {
-            JSONObject q = currentQuestions.getJSONObject(i);
-            JSONArray options = q.optJSONArray("options");
+for (int i = 0; i < total; i++) {
+    try {
+        JSONObject q = currentQuestions.getJSONObject(i);
+        JSONArray options = q.optJSONArray("options");
 
-            int correct = q.optInt("answer", -1);
-            String selectedText = selectedAnswers[i];
-            int selected = -1;
+        Object rawAnswer = q.opt("answer");
+        int correct = -1;
+        String correctText = "";
 
-            if (options != null) {
-                for (int j = 0; j < options.length(); j++) {
-                    if (options.optString(j).equals(selectedText)) {
-                        selected = j;
-                        break;
+        if (rawAnswer instanceof Number) {
+            correct = ((Number) rawAnswer).intValue();
+
+        } else if (rawAnswer != null) {
+            String answerText = rawAnswer.toString().trim();
+
+            try {
+                correct = Integer.parseInt(answerText);
+            } catch (NumberFormatException e) {
+                if (options != null) {
+                    for (int j = 0; j < options.length(); j++) {
+                        if (options.optString(j).trim()
+                                .equalsIgnoreCase(answerText)) {
+                            correct = j;
+                            break;
+                        }
                     }
                 }
             }
-
-            boolean isCorrect = selected == correct;
-
-            if (isCorrect) {
-                score++;
-            } else {
-                mistakes.put(q);
-            }
-
-            JSONObject item = new JSONObject();
-            item.put("question", q.optString("question"));
-            item.put("selected", selected);
-            item.put("correct", correct);
-            item.put("isCorrect", isCorrect);
-            item.put("options", options);
-
-            review.put(item);
-
-        } catch (Exception e) {
-            e.printStackTrace();
         }
+
+        if (options != null && correct >= 0
+                && correct < options.length()) {
+            correctText = options.optString(correct);
+        }
+
+        String selectedText = selectedAnswers[i] == null
+                ? "" : selectedAnswers[i].trim();
+
+        boolean isCorrect = !correctText.isEmpty()
+                && selectedText.equalsIgnoreCase(correctText);
+
+        if (isCorrect) {
+            score++;
+        } else {
+            mistakes.put(q);
+        }
+
+        JSONObject item = new JSONObject();
+        item.put("question", q.optString("question"));
+        item.put("selected", selectedText);
+        item.put("correct", correct);
+        item.put("correctText", correctText);
+        item.put("isCorrect", isCorrect);
+        item.put("options", options);
+
+        review.put(item);
+
+    } catch (Exception e) {
+        e.printStackTrace();
     }
+}
 
-    saveQuizResult(score, total, review);
+saveQuizResult(score, total, review);
 
-    int finalScore = score;
+int finalScore = score;
 
-    new AlertDialog.Builder(this)
-            .setTitle(tr("Quiz Completed!"))
-            .setMessage(tr("Your score: ") + finalScore + " / " + total)
-            .setPositiveButton(tr("Finish"),
-                    (dialog, which) -> buildHomeScreen())
-            .setNegativeButton(tr("Review mistakes"),
-                    (dialog, which) -> showMistakes(mistakes))
-            .setNeutralButton(tr("Review answers"),
-                    (dialog, which) ->
-                            showSavedQuizDetails(review, finalScore, total))
-            .show();
+new AlertDialog.Builder(this)
+        .setTitle(tr("Quiz Completed!"))
+        .setMessage(tr("Your score: ") + finalScore + " / " + total)
+        .setPositiveButton(tr("Finish"),
+                (dialog, which) -> buildHomeScreen())
+        .setNegativeButton(tr("Review mistakes"),
+                (dialog, which) -> showMistakes(mistakes))
+        .setNeutralButton(tr("Review answers"),
+                (dialog, which) ->
+                        showSavedQuizDetails(review, finalScore, total))
+        .show();
+
 }
 private void showMistakes(JSONArray mistakes) {
 
