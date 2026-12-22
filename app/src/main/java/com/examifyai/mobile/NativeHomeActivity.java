@@ -83,8 +83,33 @@ public class NativeHomeActivity extends Activity {
     private JSONArray currentQuestions;
     private String[] selectedAnswers;
     private int currentQuestionIndex = 0;
-    private String tr(String text) {
-    return text;
+private String tr(String text) {
+    boolean isArabic = getSharedPreferences(
+            "ExamifySettings", MODE_PRIVATE
+    ).getBoolean("arabic", false);
+
+    if (!isArabic) return text;
+
+    switch (text) {
+        case "Great Job!": return "أحسنتِ!";
+        case "You answered all questions correctly!":
+            return "أجبتِ عن جميع الأسئلة بشكل صحيح!";
+        case "OK": return "حسناً";
+        case "Correct answer:": return "الإجابة الصحيحة:";
+        case "Not available": return "غير متاحة";
+        case "Review Mistakes": return "مراجعة الأخطاء";
+        case "Close": return "إغلاق";
+        case "Finish Quiz": return "إنهاء الاختبار";
+        case "Your Score": return "نتيجتك";
+        case "Quiz History": return "سجل الاختبارات";
+        case "Profile": return "الملف الشخصي";
+        case "Settings": return "الإعدادات";
+        case "Home": return "الرئيسية";
+        case "Language": return "اللغة";
+        case "Arabic": return "العربية";
+        case "English": return "الإنجليزية";
+        default: return text;
+    }
 }
     // ---------------- SPLASH SCREEN ----------------
 
