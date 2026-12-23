@@ -672,7 +672,7 @@ title.setTextSize(23);
 title.setTextColor(mainText);
 title.setTypeface(null, Typeface.BOLD);
 title.setGravity(Gravity.CENTER);
-container.addView(title);
+card.addView(title);
 
 TextView countLabel = new TextView(this);
 countLabel.setText(arabicMode
@@ -681,7 +681,7 @@ countLabel.setText(arabicMode
 countLabel.setTextColor(mainText);
 countLabel.setTextSize(16);
 countLabel.setPadding(0, 20, 0, 8);
-container.addView(countLabel);
+card.addView(countLabel);
 
 EditText countInput = new EditText(this);
 countInput.setInputType(2);
@@ -692,7 +692,7 @@ countInput.setHintTextColor(Color.GRAY);
 countInput.setBackgroundTintList(
         android.content.res.ColorStateList.valueOf(
                 Color.rgb(155, 110, 230)));
-container.addView(countInput);
+card.addView(countInput);
 
 TextView difficultyLabel = new TextView(this);
 difficultyLabel.setText(arabicMode
@@ -701,7 +701,7 @@ difficultyLabel.setText(arabicMode
 difficultyLabel.setTextColor(mainText);
 difficultyLabel.setTextSize(16);
 difficultyLabel.setPadding(0, 20, 0, 8);
-container.addView(difficultyLabel);
+card.addView(difficultyLabel);
 
 RadioGroup difficultyGroup = new RadioGroup(this);
 String[] levels = {"Easy", "Medium", "Hard"};
@@ -723,7 +723,7 @@ for (int i = 0; i < levels.length; i++) {
     }
 }
 
-container.addView(difficultyGroup);
+card.addView(difficultyGroup);
 
 ScrollView scroll = new ScrollView(this);
 scroll.addView(container);
