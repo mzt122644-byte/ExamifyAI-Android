@@ -633,7 +633,148 @@ private String tr(String text) {
     }
 
     // ---------------- AI QUIZ GENERATION ----------------
+private void showQuizSetupDialog(String material) {
 
+int pageBg = darkMode
+        ? Color.rgb(15, 23, 42)
+        : Color.rgb(238, 232, 255);
+
+int cardBg = darkMode
+        ? Color.rgb(30, 41, 59)
+        : Color.rgb(250, 247, 255);
+
+int mainText = darkMode
+        ? Color.WHITE
+        : Color.rgb(45, 35, 75);
+
+SharedPreferences prefs = getSharedPreferences(
+        SETTINGS_PREFS, MODE_PRIVATE);
+
+LinearLayout container = new LinearLayout(this);
+container.setOrientation(LinearLayout.VERTICAL);
+container.setPadding(22, 22, 22, 22);
+container.setBackgroundColor(pageBg);
+
+TextView title = new TextView(this);
+title.setText(arabicMode
+        ? "إعداد الاختبار"
+        : "Quiz Setup");
+title.setTextSize(23);
+title.setTextColor(mainText);
+title.setTypeface(null, Typeface.BOLD);
+title.setGravity(Gravity.CENTER);
+container.addView(title);
+
+TextView countLabel = new TextView(this);
+countLabel.setText(arabicMode
+        ? "عدد الأسئلة"
+        : "Number of Questions");
+countLabel.setTextColor(mainText);
+countLabel.setTextSize(16);
+countLabel.setPadding(0, 20, 0, 8);
+container.addView(countLabel);
+
+EditText countInput = new EditText(this);
+countInput.setInputType(2);
+countInput.setText(String.valueOf(
+        prefs.getInt("question_count", 10)));
+countInput.setTextColor(mainText);
+countInput.setHintTextColor(Color.GRAY);
+countInput.setBackgroundTintList(
+        android.content.res.ColorStateList.valueOf(
+                Color.rgb(155, 110, 230)));
+container.addView(countInput);
+
+TextView difficultyLabel = new TextView(this);
+difficultyLabel.setText(arabicMode
+        ? "مستوى الصعوبة"
+        : "Difficulty Level");
+difficultyLabel.setTextColor(mainText);
+difficultyLabel.setTextSize(16);
+difficultyLabel.setPadding(0, 20, 0, 8);
+container.addView(difficultyLabel);
+
+RadioGroup difficultyGroup = new RadioGroup(this);
+String[] levels = {"Easy", "Medium", "Hard"};
+String[] arabicLevels = {"سهل", "متوسط", "صعب"};
+
+String savedDifficulty =
+        prefs.getString("difficulty", "Medium");
+
+for (int i = 0; i < levels.length; i++) {
+    RadioButton button = new RadioButton(this);
+    button.setId(i + 1);
+    button.setText(arabicMode
+            ? arabicLevels[i] : levels[i]);
+    button.setTextColor(mainText);
+    difficultyGroup.addView(button);
+
+    if (levels[i].equals(savedDifficulty)) {
+        button.setChecked(true);
+    }
+}
+
+container.addView(difficultyGroup);
+
+ScrollView scroll = new ScrollView(this);
+scroll.addView(container);
+
+AlertDialog dialog = new AlertDialog.Builder(this)
+        .setView(scroll)
+        .setPositiveButton(
+                arabicMode ? "إنشاء الاختبار" : "Generate Quiz",
+                null)
+        .setNegativeButton(
+                arabicMode ? "إلغاء" : "Cancel", null)
+        .create();
+
+dialog.setOnShowListener(d -> {
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            .setOnClickListener(v -> {
+
+        String value = countInput.getText().toString().trim();
+
+        if (value.isEmpty()) {
+            countInput.setError(
+                    arabicMode ? "أدخل عدد الأسئلة" :
+                    "Enter question count");
+            return;
+        }
+
+        int count = Integer.parseInt(value);
+
+        if (count < 5 || count > 30) {
+            countInput.setError(
+                    arabicMode ? "اختر من 5 إلى 30" :
+                    "Choose between 5 and 30");
+            return;
+        }
+
+        int selected = difficultyGroup.getCheckedRadioButtonId();
+
+        if (selected == -1) {
+            Toast.makeText(this,
+                    arabicMode ? "اختر مستوى الصعوبة" :
+                    "Choose difficulty",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String difficulty = levels[selected - 1];
+
+        prefs.edit()
+                .putInt("question_count", count)
+                .putString("difficulty", difficulty)
+                .apply();
+
+        dialog.dismiss();
+        generateQuiz(material);
+    });
+});
+
+dialog.show();
+
+}
     private void generateQuiz(String material) {
 
         Toast.makeText(this, tr("Generating your quiz..."),
