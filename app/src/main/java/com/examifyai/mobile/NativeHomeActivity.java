@@ -1864,7 +1864,9 @@ menu.addView(divider, dividerParams);
         item.setText(options[i]);
         item.setTextSize(19);
 item.setTypeface(null, Typeface.BOLD);
-item.setTextColor(textColor);
+item.setTextColor(darkMode
+        ? Color.WHITE
+        : Color.rgb(45, 35, 75));
 item.setPadding(20, 22, 20, 22);
 
 GradientDrawable itemBackground = new GradientDrawable();
