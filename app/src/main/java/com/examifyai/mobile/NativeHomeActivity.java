@@ -750,7 +750,11 @@ dialog.setOnShowListener(d -> {
                     "Enter question count");
             return;
         }
-
+        if (!value.matches("\\d+")) {
+            countInput.setError(
+            arabicMode ? "أدخل أرقاماً فقط" : "Numbers only");
+            return;
+       }
         int count = Integer.parseInt(value);
 
         if (count < 5 || count > 30) {
