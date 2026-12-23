@@ -1875,7 +1875,7 @@ int sidebarWidth = Math.min(
     window = sidebar.getWindow();
     if (window != null) {
         window.setLayout(
-                (int) (280 * getResources().getDisplayMetrics().density),
+                sidebarWidth,
                 WindowManager.LayoutParams.MATCH_PARENT);
     }
 }
