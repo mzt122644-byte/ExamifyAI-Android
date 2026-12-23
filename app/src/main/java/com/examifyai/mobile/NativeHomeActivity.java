@@ -654,7 +654,16 @@ LinearLayout container = new LinearLayout(this);
 container.setOrientation(LinearLayout.VERTICAL);
 container.setPadding(22, 22, 22, 22);
 container.setBackgroundColor(pageBg);
+LinearLayout card = new LinearLayout(this);
+card.setOrientation(LinearLayout.VERTICAL);
+card.setPadding(24, 24, 24, 24);
 
+GradientDrawable cardBackground = new GradientDrawable();
+cardBackground.setColor(cardBg);
+cardBackground.setCornerRadius(28);
+cardBackground.setStroke(2, Color.rgb(155, 110, 230));
+
+card.setBackground(cardBackground);
 TextView title = new TextView(this);
 title.setText(arabicMode
         ? "إعداد الاختبار"
