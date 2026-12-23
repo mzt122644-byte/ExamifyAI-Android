@@ -1798,7 +1798,23 @@ interface ProfileTokenCallback {
     LinearLayout menu = new LinearLayout(this);
     menu.setOrientation(LinearLayout.VERTICAL);
     menu.setPadding(25, 30, 25, 30);
-    menu.setBackgroundColor(cardColor);
+    GradientDrawable sidebarBackground = new GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        darkMode
+        ? new int[]{
+            Color.rgb(25, 0, 65),
+            Color.rgb(55, 0, 120),
+            Color.rgb(35, 0, 85)
+        }
+        : new int[]{
+            Color.rgb(250, 245, 255),
+            Color.rgb(235, 220, 255),
+            Color.rgb(245, 235, 255)
+        });
+
+sidebarBackground.setCornerRadius(28);
+sidebarBackground.setStroke(2, Color.rgb(155, 110, 230));
+menu.setBackground(sidebarBackground);
     applyDirection(menu);
 
     String[] options = {
