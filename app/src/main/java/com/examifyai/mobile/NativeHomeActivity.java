@@ -1554,6 +1554,86 @@ private void showProfileError(String message) {
 interface ProfileTokenCallback {
     void onTokenReceived(String token);
 }
+    private void showAppSettings() {
+
+    SharedPreferences prefs = getSharedPreferences(
+            SETTINGS_PREFS, MODE_PRIVATE);
+
+    LinearLayout layout = new LinearLayout(this);
+    layout.setOrientation(LinearLayout.VERTICAL);
+    layout.setPadding(25, 20, 25, 10);
+    layout.setBackgroundColor(backgroundColor);
+
+    TextView countLabel = new TextView(this);
+    countLabel.setText(arabicMode ? "عدد الأسئلة" : "Number of Questions");
+    countLabel.setTextColor(textColor);
+    layout.addView(countLabel);
+
+    EditText countInput = new EditText(this);
+    countInput.setInputType(2);
+    countInput.setText(String.valueOf(
+            prefs.getInt("question_count", 10)));
+    countInput.setTextColor(textColor);
+    layout.addView(countInput);
+
+    TextView difficultyLabel = new TextView(this);
+    difficultyLabel.setText(arabicMode ? "مستوى الصعوبة" : "Difficulty");
+    difficultyLabel.setTextColor(textColor);
+    layout.addView(difficultyLabel);
+
+    RadioGroup difficultyGroup = new RadioGroup(this);
+
+    String[] difficulties = {"Easy", "Medium", "Hard"};
+    String[] arabicDifficulties = {"سهل", "متوسط", "صعب"};
+
+    for (int i = 0; i < 3; i++) {
+        RadioButton button = new RadioButton(this);
+        button.setText(arabicMode ? arabicDifficulties[i] : difficulties[i]);
+        button.setTextColor(textColor);
+        button.setId(i + 1);
+        difficultyGroup.addView(button);
+
+        if (difficulties[i].equals(
+                prefs.getString("difficulty", "Medium"))) {
+            button.setChecked(true);
+        }
+    }
+
+    layout.addView(difficultyGroup);
+
+    new AlertDialog.Builder(this)
+            .setTitle(arabicMode ? "إعدادات التطبيق" : "App Settings")
+            .setView(layout)
+            .setPositiveButton(arabicMode ? "حفظ" : "Save",
+                    (dialog, which) -> {
+
+                int count = 10;
+
+                try {
+                    count = Integer.parseInt(
+                            countInput.getText().toString());
+                } catch (Exception e) {
+                    count = 10;
+                }
+
+                count = Math.max(5, Math.min(count, 30));
+
+                String difficulty =
+                        difficulties[Math.max(0,
+                        difficultyGroup.getCheckedRadioButtonId() - 1)];
+
+                prefs.edit()
+                        .putInt("question_count", count)
+                        .putString("difficulty", difficulty)
+                        .apply();
+
+                Toast.makeText(this,
+                        arabicMode ? "تم حفظ الإعدادات" : "Settings saved",
+                        Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton(arabicMode ? "إلغاء" : "Cancel", null)
+            .show();
+    }
     private void showSidebar() {
     Dialog sidebar = new Dialog(this);
 
