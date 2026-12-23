@@ -580,7 +580,7 @@ private String tr(String text) {
                                 tr("PDF text extracted. Creating your quiz..."),
                                 Toast.LENGTH_LONG).show();
 
-                        generateQuiz(material);
+                        showQuizSetupDialog(material);
                     }
                 });
 
