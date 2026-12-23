@@ -1853,7 +1853,12 @@ menu.setBackground(sidebarBackground);
     }
 
     sidebar.setContentView(menu);
+    int screenWidth = getResources().getDisplayMetrics().widthPixels;
 
+int sidebarWidth = Math.min(
+        (int) (screenWidth * 0.85),
+        (int) (380 * getResources().getDisplayMetrics().density)
+);
     Window window = sidebar.getWindow();
     if (window != null) {
         window.setBackgroundDrawableResource(
