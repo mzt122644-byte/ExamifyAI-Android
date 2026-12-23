@@ -1864,7 +1864,7 @@ int sidebarWidth = Math.min(
         window.setBackgroundDrawableResource(
                 android.R.color.transparent);
         window.setLayout(
-                (int) (280 * getResources().getDisplayMetrics().density),
+                sidebarWidth,
                 WindowManager.LayoutParams.MATCH_PARENT);
         window.setGravity(arabicMode
                 ? Gravity.RIGHT : Gravity.LEFT);
