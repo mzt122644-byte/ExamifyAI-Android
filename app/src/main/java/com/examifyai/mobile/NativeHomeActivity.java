@@ -1836,6 +1836,19 @@ subtitle.setTextColor(darkMode
 subtitle.setGravity(Gravity.CENTER);
 subtitle.setPadding(5, 0, 5, 25);
 menu.addView(subtitle);
+        View divider = new View(this);
+
+LinearLayout.LayoutParams dividerParams =
+        new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                2);
+
+dividerParams.setMargins(15, 10, 15, 25);
+
+divider.setBackgroundColor(
+        Color.rgb(155, 110, 230));
+
+menu.addView(divider, dividerParams);
     String[] options = {
             "👤 " + tr("My Profile"),
             "⚙️ " + tr("Settings"),
