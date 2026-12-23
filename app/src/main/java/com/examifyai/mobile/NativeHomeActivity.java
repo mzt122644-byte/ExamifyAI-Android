@@ -1876,7 +1876,13 @@ item.setBackground(itemBackground);
             }
         });
 
-        menu.addView(item);
+        LinearLayout.LayoutParams itemParams =
+        new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+
+itemParams.setMargins(0, 8, 0, 8);
+menu.addView(item, itemParams);
     }
 
     sidebar.setContentView(menu);
