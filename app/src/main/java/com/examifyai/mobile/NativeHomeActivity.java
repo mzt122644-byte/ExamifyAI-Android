@@ -1872,7 +1872,12 @@ itemBackground.setColor(darkMode
         ? Color.argb(45, 200, 160, 255)
         : Color.argb(100, 190, 150, 240));
 itemBackground.setCornerRadius(18);
-item.setBackground(itemBackground);
+item.setBackground(itemBackground)
+item.setGravity(Gravity.CENTER_VERTICAL);
+item.setMinHeight(
+        (int) (64 * getResources().getDisplayMetrics().density));
+item.setElevation(
+        4 * getResources().getDisplayMetrics().density);
         applyDirection(item);
 
         item.setOnClickListener(v -> {
