@@ -1816,7 +1816,26 @@ sidebarBackground.setCornerRadius(28);
 sidebarBackground.setStroke(2, Color.rgb(155, 110, 230));
 menu.setBackground(sidebarBackground);
     applyDirection(menu);
+TextView brand = new TextView(this);
+brand.setText("🎓 Examify AI");
+brand.setTextSize(26);
+brand.setTypeface(null, Typeface.BOLD);
+brand.setTextColor(darkMode
+        ? Color.WHITE
+        : Color.rgb(75, 35, 130));
+brand.setGravity(Gravity.CENTER);
+brand.setPadding(10, 25, 10, 8);
+menu.addView(brand);
 
+TextView subtitle = new TextView(this);
+subtitle.setText(tr("Your Smart Learning Companion"));
+subtitle.setTextSize(13);
+subtitle.setTextColor(darkMode
+        ? Color.rgb(210, 190, 255)
+        : Color.rgb(105, 75, 145));
+subtitle.setGravity(Gravity.CENTER);
+subtitle.setPadding(5, 0, 5, 25);
+menu.addView(subtitle);
     String[] options = {
             "👤 " + tr("My Profile"),
             "⚙️ " + tr("Settings"),
