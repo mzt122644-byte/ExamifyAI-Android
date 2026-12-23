@@ -625,7 +625,7 @@ private String tr(String text) {
                                 Toast.LENGTH_LONG).show();
 
                     } else {
-                        generateQuiz(studyText);
+                        showQuizSetupDialog(studyText);
                     }
                 })
                 .setNegativeButton(tr("Cancel"), null)
