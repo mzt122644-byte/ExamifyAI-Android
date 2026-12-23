@@ -1849,9 +1849,17 @@ menu.addView(subtitle);
 
         TextView item = new TextView(this);
         item.setText(options[i]);
-        item.setTextSize(17);
-        item.setTextColor(textColor);
-        item.setPadding(10, 20, 10, 20);
+        item.setTextSize(19);
+item.setTypeface(null, Typeface.BOLD);
+item.setTextColor(textColor);
+item.setPadding(20, 22, 20, 22);
+
+GradientDrawable itemBackground = new GradientDrawable();
+itemBackground.setColor(darkMode
+        ? Color.argb(45, 200, 160, 255)
+        : Color.argb(100, 190, 150, 240));
+itemBackground.setCornerRadius(18);
+item.setBackground(itemBackground);
         applyDirection(item);
 
         item.setOnClickListener(v -> {
