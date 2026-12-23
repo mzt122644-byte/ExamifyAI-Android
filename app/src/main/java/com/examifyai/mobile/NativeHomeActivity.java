@@ -1667,7 +1667,7 @@ interface ProfileTokenCallback {
             if (index == 0) {
                 showProfile();
             } else if (index == 1) {
-                toggleLanguage();
+               showAppSettings();
             } else if (index == 2) {
                 toggleTheme();
             } else {
