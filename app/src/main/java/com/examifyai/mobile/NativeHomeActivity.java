@@ -724,6 +724,7 @@ for (int i = 0; i < levels.length; i++) {
 }
 
 card.addView(difficultyGroup);
+    container.addView(card);
 
 ScrollView scroll = new ScrollView(this);
 scroll.addView(container);
