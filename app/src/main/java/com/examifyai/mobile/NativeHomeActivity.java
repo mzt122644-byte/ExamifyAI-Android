@@ -393,9 +393,9 @@ private String tr(String text) {
             }
 
             if (i == history.length() - 1) {
-                latestActivity = item.optString(
-                        "date", tr("No activity yet")
-                );
+       latestActivity = formatProfileDate(
+        item.optString("date", "")
+       );
             }
         }
 
