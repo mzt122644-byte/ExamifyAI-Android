@@ -644,8 +644,11 @@ private String tr(String text) {
             JSONObject data = new JSONObject();
 
             data.put("material", material);
-            data.put("count", 10);
-            data.put("difficulty", "Medium");
+            SharedPreferences prefs = getSharedPreferences(
+        SETTINGS_PREFS, MODE_PRIVATE);
+
+data.put("count", prefs.getInt("question_count", 10));
+data.put("difficulty", prefs.getString("difficulty", "Medium"));
             data.put("kind", "Mixed");
             data.put("language", arabicMode ? "Arabic" : "English");
 
