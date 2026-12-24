@@ -1235,6 +1235,31 @@ scroll.addView(text);
             .setPositiveButton(tr("Close"), null)
             .show();
 }
+    private int calculateXp(int score, int total) {
+    if (total <= 0) return 0;
+    return (score * 10) + 5;
+}
+
+private int getTotalXp() {
+    JSONArray history = getSavedHistory();
+    int totalXp = 0;
+
+    for (int i = 0; i < history.length(); i++) {
+        JSONObject quiz = history.optJSONObject(i);
+        if (quiz != null) {
+            totalXp += quiz.optInt("xpEarned", 0);
+        }
+    }
+    return totalXp;
+}
+
+private int getPlayerLevel(int xp) {
+    if (xp >= 1000) return 5;
+    if (xp >= 500) return 4;
+    if (xp >= 250) return 3;
+    if (xp >= 100) return 2;
+    return 1;
+}
     private void saveQuizResult(
 int score,
 int total,
