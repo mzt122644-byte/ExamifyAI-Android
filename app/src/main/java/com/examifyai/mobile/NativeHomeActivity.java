@@ -214,8 +214,7 @@ private String tr(String text) {
             return "تم تحديث الملف الشخصي بنجاح";
         case "Profile Error": return "خطأ في الملف الشخصي";
         case "Unknown error": return "خطأ غير معروف";
-        case "Total XP": return "إجمالي XP";
-        case "Level": return "المستوى";
+
 
         default: return text;
     }
