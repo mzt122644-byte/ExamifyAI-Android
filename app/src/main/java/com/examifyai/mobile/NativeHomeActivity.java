@@ -117,27 +117,27 @@ private String tr(String text) {
         case "English": return "الإنجليزية";
 
         case "Turn Learning into Testing.":
-            return "حوّلي التعلم إلى اختبار.";
+            return "حوّل التعلم إلى اختبار.";
         case "Preparing your learning space...":
             return "جارٍ تجهيز مساحة التعلم...";
         case "Welcome Back!": return "أهلاً بعودتك!";
         case "Ready to test your knowledge?":
-            return "هل أنتِ مستعدة لاختبار معرفتك؟";
+            return "هل أنت مستعد لاختبار معرفتك؟";
 
-        case "📚 Create Your Quiz": return "📚 أنشئي اختبارك";
+        case "📚 Create Your Quiz": return "📚 أنشئ اختبارك";
         case "📄 Quiz from PDF": return "📄 اختبار من PDF";
         case "Upload a PDF and generate an AI quiz.":
-            return "ارفعي ملف PDF وأنشئي اختباراً بالذكاء الاصطناعي.";
+            return "ارفع ملف PDF وأنشئ اختباراً بالذكاء الاصطناعي.";
         case "✍️ Quiz from Text": return "✍️ اختبار من نص";
         case "Enter your text and create questions.":
-            return "أدخلي النص وأنشئي الأسئلة.";
+            return "أدخل النص وأنشئ الأسئلة.";
         case "📊 Your Learning": return "📊 تعلمك";
         case "📈 My Results": return "📈 نتائجي";
         case "Track your quiz scores and progress.":
-            return "تابعي درجات اختباراتك وتقدمك.";
+            return "تابع درجات اختباراتك وتقدمك.";
         case "📜 Quiz History": return "📜 سجل الاختبارات";
         case "Review your previous quizzes.":
-            return "راجعي اختباراتك السابقة.";
+            return "راجع اختباراتك السابقة.";
         case "👤 Account": return "👤 الحساب";
         case "Manage your personal information.":
             return "إدارة معلوماتك الشخصية.";
@@ -214,6 +214,8 @@ private String tr(String text) {
             return "تم تحديث الملف الشخصي بنجاح";
         case "Profile Error": return "خطأ في الملف الشخصي";
         case "Unknown error": return "خطأ غير معروف";
+        case "Total XP": return "إجمالي XP";
+        case "Level": return "المستوى";
 
         default: return text;
     }
