@@ -115,6 +115,7 @@ cardBackground.setStroke(dp(2), Color.rgb(50, 50, 50));
 
 card.setBackground(cardBackground);
         card.setElevation(dp(8));
+        card.setCameraDistance(12000 * getResources().getDisplayMetrics().density);
         LinearLayout.LayoutParams cardParams =
         new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
