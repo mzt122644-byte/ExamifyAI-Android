@@ -258,7 +258,7 @@ root.addView(card, cardParams);
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         dp(60)
                 );
-        params.setMargins(0, dp(8), 0, dp(8));
+        params.setMargins(0, dp(10), 0, dp(10));
         input.setLayoutParams(params);
     }
 
