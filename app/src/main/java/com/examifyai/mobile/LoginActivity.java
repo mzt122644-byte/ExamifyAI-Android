@@ -42,6 +42,7 @@ public class LoginActivity extends Activity {
     private final OkHttpClient client = new OkHttpClient();
 
     private EditText emailInput;
+    private EditText nameInput;
     private EditText passwordInput;
     private Button loginButton;
     private TextView title;
