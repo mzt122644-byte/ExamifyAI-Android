@@ -181,6 +181,7 @@ root.addView(card, cardParams);
         GradientDrawable buttonBackground = new GradientDrawable();
         buttonBackground.setColor(Color.rgb(255, 107, 107));
         buttonBackground.setCornerRadius(dp(16));
+        loginButton.setElevation(dp(5));
         loginButton.setBackground(buttonBackground);
 
         LinearLayout.LayoutParams buttonParams =
