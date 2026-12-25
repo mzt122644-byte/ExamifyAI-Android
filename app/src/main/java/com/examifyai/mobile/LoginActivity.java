@@ -249,6 +249,26 @@ card.addView(doodleHeart);
         loginButton.setOnClickListener(v -> authenticate());
 
         switchMode.setOnClickListener(v -> {
+    card.animate()
+        .rotationY(90f)
+        .setDuration(180)
+        .withEndAction(() -> {
+            isRegisterMode = !isRegisterMode;
+            if (isRegisterMode) {
+                title.setText("Create Account");
+                loginButton.setText("Create Account");
+                switchMode.setText("Already have an account? Login");
+                nameInput.setVisibility(View.VISIBLE);
+            } else {
+                title.setText("Welcome Back!");
+                loginButton.setText("Login");
+                switchMode.setText("Don't have an account? Sign Up");
+                nameInput.setVisibility(View.GONE);
+            }
+            card.setRotationY(-90f);
+            card.animate().rotationY(0f).setDuration(180).start();
+        }).start();
+});
     isRegisterMode = !isRegisterMode;
 
     if (isRegisterMode) {
