@@ -188,7 +188,7 @@ root.addView(card, cardParams);
                         dp(58)
                 );
         buttonParams.setMargins(0, dp(22), 0, dp(12));
-        root.addView(loginButton, buttonParams);
+        card.addView(loginButton, buttonParams);
 
         switchMode = new TextView(this);
         switchMode.setText("Don't have an account? Sign Up");
