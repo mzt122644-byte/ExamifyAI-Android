@@ -115,6 +115,7 @@ cardBackground.setCornerRadius(dp(24));
 cardBackground.setStroke(dp(2), Color.rgb(50, 50, 50));
 
 card.setBackground(cardBackground);
+        card.setElevation(dp(8));
         LinearLayout.LayoutParams cardParams =
         new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
