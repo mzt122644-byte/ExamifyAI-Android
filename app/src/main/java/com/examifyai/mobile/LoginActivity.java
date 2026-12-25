@@ -188,18 +188,20 @@ public class LoginActivity extends Activity {
         loginButton.setOnClickListener(v -> authenticate());
 
         switchMode.setOnClickListener(v -> {
-            isRegisterMode = !isRegisterMode;
+    isRegisterMode = !isRegisterMode;
 
-            if (isRegisterMode) {
-                title.setText("Create Account");
-                loginButton.setText("Create Account");
-                switchMode.setText("Already have an account? Login");
-            } else {
-                title.setText("Welcome Back!");
-                loginButton.setText("Login");
-                switchMode.setText("Don't have an account? Sign Up");
-            }
-        });
+    if (isRegisterMode) {
+        title.setText("Create Account");
+        loginButton.setText("Create Account");
+        switchMode.setText("Already have an account? Login");
+        nameInput.setVisibility(View.VISIBLE);
+    } else {
+        title.setText("Welcome Back!");
+        loginButton.setText("Login");
+        switchMode.setText("Don't have an account? Sign Up");
+        nameInput.setVisibility(View.GONE);
+    }
+});
 
         setContentView(scrollView);
     }
