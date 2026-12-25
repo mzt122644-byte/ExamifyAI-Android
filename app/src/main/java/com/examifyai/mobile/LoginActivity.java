@@ -269,20 +269,7 @@ card.addView(doodleHeart);
             card.animate().rotationY(0f).setDuration(180).start();
         }).start();
 });
-    isRegisterMode = !isRegisterMode;
 
-    if (isRegisterMode) {
-        title.setText("Create Account");
-        loginButton.setText("Create Account");
-        switchMode.setText("Already have an account? Login");
-        nameInput.setVisibility(View.VISIBLE);
-    } else {
-        title.setText("Welcome Back!");
-        loginButton.setText("Login");
-        switchMode.setText("Don't have an account? Sign Up");
-        nameInput.setVisibility(View.GONE);
-    }
-});
 
         setContentView(scrollView);
     }
