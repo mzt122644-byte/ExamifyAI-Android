@@ -134,8 +134,8 @@ root.addView(card, cardParams);
 
         emailInput = new EditText(this);
         emailInput.setHint("Email Address");
-        emailInput.setTextColor(Color.WHITE);
-        emailInput.setHintTextColor(Color.LTGRAY);
+        emailInput.setTextColor(Color.rgb(50, 50, 50));
+        emailInput.setHintTextColor(Color.GRAY);
         emailInput.setTextSize(16);
         emailInput.setSingleLine(true);
         emailInput.setInputType(
@@ -146,8 +146,8 @@ root.addView(card, cardParams);
         card.addView(emailInput);
         nameInput = new EditText(this);
         nameInput.setHint("Full Name");
-        nameInput.setTextColor(Color.WHITE);
-        nameInput.setHintTextColor(Color.LTGRAY);
+        nameInput.setTextColor(Color.rgb(50, 50, 50));
+        nameInput.setHintTextColor(Color.GRAY);
         nameInput.setTextSize(16);
         nameInput.setSingleLine(true);
         nameInput.setVisibility(View.GONE);
@@ -156,8 +156,8 @@ root.addView(card, cardParams);
 
         passwordInput = new EditText(this);
         passwordInput.setHint("Password");
-        passwordInput.setTextColor(Color.WHITE);
-        passwordInput.setHintTextColor(Color.LTGRAY);
+        passwordInput.setTextColor(Color.rgb(50, 50, 50));
+        passwordInput.setHintTextColor(Color.GRAY);
         passwordInput.setTextSize(16);
         passwordInput.setSingleLine(true);
         passwordInput.setInputType(
