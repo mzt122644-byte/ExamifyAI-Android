@@ -263,6 +263,11 @@ if (isRegisterMode && fullName.isEmpty()) {
             JSONObject data = new JSONObject();
             data.put("email", email);
             data.put("password", password);
+            if (isRegisterMode) {
+    JSONObject userData = new JSONObject();
+    userData.put("full_name", fullName);
+    data.put("data", userData);
+            }
 
             String endpoint = isRegisterMode
                     ? "/auth/v1/signup"
