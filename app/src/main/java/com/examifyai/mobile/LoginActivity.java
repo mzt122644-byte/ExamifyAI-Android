@@ -123,7 +123,13 @@ card.setBackground(cardBackground);
 
 cardParams.setMargins(0, dp(5), 0, dp(20));
 root.addView(card, cardParams);
-
+        TextView doodleStars = new TextView(this);
+        doodleStars.setText("✦   ✧   ✦");
+        doodleStars.setTextSize(24);
+        doodleStars.setTextColor(Color.rgb(255, 107, 107));
+        doodleStars.setGravity(Gravity.CENTER);
+        doodleStars.setPadding(0, 0, 0, dp(10));
+        card.addView(doodleStars);
         title = new TextView(this);
         title.setText("Welcome Back!");
         title.setTextColor(Color.rgb(50, 50, 50));
