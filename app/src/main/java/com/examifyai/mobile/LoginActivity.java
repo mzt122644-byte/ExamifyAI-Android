@@ -126,11 +126,11 @@ root.addView(card, cardParams);
 
         title = new TextView(this);
         title.setText("Welcome Back!");
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(Color.rgb(50, 50, 50));
         title.setTextSize(27);
         title.setTypeface(null, Typeface.BOLD);
         title.setPadding(0, 0, 0, dp(15));
-        root.addView(title);
+        card.addView(title);
 
         emailInput = new EditText(this);
         emailInput.setHint("Email Address");
