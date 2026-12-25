@@ -143,7 +143,7 @@ root.addView(card, cardParams);
                 InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         );
         styleInput(emailInput);
-        root.addView(emailInput);
+        card.addView(emailInput);
         nameInput = new EditText(this);
         nameInput.setHint("Full Name");
         nameInput.setTextColor(Color.WHITE);
