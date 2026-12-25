@@ -186,6 +186,13 @@ card.addView(doodleLine);
         );
         styleInput(passwordInput);
         card.addView(passwordInput);
+        TextView doodleHeart = new TextView(this);
+doodleHeart.setText("♡  ✦  ♡");
+doodleHeart.setTextSize(22);
+doodleHeart.setTextColor(Color.rgb(255, 107, 107));
+doodleHeart.setGravity(Gravity.CENTER);
+doodleHeart.setPadding(0, dp(5), 0, dp(5));
+card.addView(doodleHeart);
 
         loginButton = new Button(this);
         loginButton.setText("Login");
