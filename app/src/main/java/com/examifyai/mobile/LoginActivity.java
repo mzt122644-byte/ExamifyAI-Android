@@ -197,7 +197,7 @@ root.addView(card, cardParams);
         switchMode.setTypeface(null, Typeface.BOLD);
         switchMode.setGravity(Gravity.CENTER);
         switchMode.setPadding(0, dp(18), 0, dp(18));
-        root.addView(switchMode);
+        card.addView(switchMode);
 
         TextView footer = new TextView(this);
         footer.setText("Examify AI • Learn Smarter");
