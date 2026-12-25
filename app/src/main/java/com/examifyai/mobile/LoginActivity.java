@@ -239,6 +239,15 @@ loginButton.setOnTouchListener((v, event) -> {
         switchMode.setGravity(Gravity.CENTER);
         switchMode.setBackgroundResource(android.R.drawable.list_selector_background);
         switchMode.setPadding(0, dp(18), 0, dp(18));
+        switchMode.setOnTouchListener((v, event) -> {
+    if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+        v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(100).start();
+    } else if (event.getAction() == android.view.MotionEvent.ACTION_UP ||
+               event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+        v.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
+    }
+    return false;
+});
         card.addView(switchMode);
 
         TextView footer = new TextView(this);
