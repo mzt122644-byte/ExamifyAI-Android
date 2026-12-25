@@ -121,6 +121,15 @@ public class LoginActivity extends Activity {
         );
         styleInput(emailInput);
         root.addView(emailInput);
+        nameInput = new EditText(this);
+        nameInput.setHint("Full Name");
+        nameInput.setTextColor(Color.WHITE);
+        nameInput.setHintTextColor(Color.LTGRAY);
+        nameInput.setTextSize(16);
+        nameInput.setSingleLine(true);
+        nameInput.setVisibility(View.GONE);
+        styleInput(nameInput);
+        root.addView(nameInput);
 
         passwordInput = new EditText(this);
         passwordInput.setHint("Password");
