@@ -236,7 +236,7 @@ root.addView(card, cardParams);
         input.setMinHeight(dp(60));
 
         GradientDrawable background = new GradientDrawable();
-        background.setColor(cardColor);
+        background.setColor(Color.WHITE);
         background.setCornerRadius(dp(16));
         input.setBackground(background);
 
