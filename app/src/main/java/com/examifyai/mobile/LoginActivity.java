@@ -115,6 +115,14 @@ cardBackground.setCornerRadius(dp(24));
 cardBackground.setStroke(dp(2), Color.rgb(50, 50, 50));
 
 card.setBackground(cardBackground);
+        LinearLayout.LayoutParams cardParams =
+        new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+
+cardParams.setMargins(0, dp(5), 0, dp(20));
+root.addView(card, cardParams);
 
         title = new TextView(this);
         title.setText("Welcome Back!");
