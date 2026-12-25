@@ -184,6 +184,15 @@ root.addView(card, cardParams);
         buttonBackground.setStroke(dp(2), Color.rgb(50, 50, 50));
         loginButton.setElevation(dp(5));
         loginButton.setBackground(buttonBackground);
+        loginButton.setOnTouchListener((v, event) -> {
+    if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+        v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(100).start();
+    } else if (event.getAction() == android.view.MotionEvent.ACTION_UP ||
+               event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+        v.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
+    }
+    return false;
+});
 
         LinearLayout.LayoutParams buttonParams =
                 new LinearLayout.LayoutParams(
