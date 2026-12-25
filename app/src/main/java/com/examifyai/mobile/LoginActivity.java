@@ -230,6 +230,12 @@ public class LoginActivity extends Activity {
     private void authenticate() {
         String email = emailInput.getText().toString().trim();
         String password = passwordInput.getText().toString();
+        String fullName = nameInput.getText().toString().trim();
+
+if (isRegisterMode && fullName.isEmpty()) {
+    nameInput.setError("Please enter your full name");
+    return;
+}
 
         if (email.isEmpty() || password.isEmpty()) {
             Toast.makeText(this,
