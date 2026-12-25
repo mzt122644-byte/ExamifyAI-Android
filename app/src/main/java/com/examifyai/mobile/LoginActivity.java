@@ -137,6 +137,13 @@ root.addView(card, cardParams);
         title.setTypeface(null, Typeface.BOLD);
         title.setPadding(0, 0, 0, dp(15));
         card.addView(title);
+        TextView doodleLine = new TextView(this);
+doodleLine.setText("﹏﹏﹏﹏﹏﹏﹏");
+doodleLine.setTextSize(22);
+doodleLine.setTextColor(Color.rgb(255, 107, 107));
+doodleLine.setGravity(Gravity.CENTER);
+doodleLine.setPadding(0, 0, 0, dp(12));
+card.addView(doodleLine);
 
         emailInput = new EditText(this);
         emailInput.setHint("Email Address");
