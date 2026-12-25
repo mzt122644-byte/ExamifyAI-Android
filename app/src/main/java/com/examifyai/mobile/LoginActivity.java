@@ -165,7 +165,7 @@ root.addView(card, cardParams);
                 InputType.TYPE_TEXT_VARIATION_PASSWORD
         );
         styleInput(passwordInput);
-        root.addView(passwordInput);
+        card.addView(passwordInput);
 
         loginButton = new Button(this);
         loginButton.setText("Login");
