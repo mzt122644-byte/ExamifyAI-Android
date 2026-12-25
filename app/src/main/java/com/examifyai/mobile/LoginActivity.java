@@ -101,6 +101,20 @@ public class LoginActivity extends Activity {
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, dp(8), 0, dp(35));
         root.addView(subtitle);
+        // From Uiverse.io by mamyapro123 - https://uiverse.io/mamyapro123/curvy-bear-51
+// MIT License, Copyright (c) mamyapro123 (Hari Bro)
+
+LinearLayout card = new LinearLayout(this);
+card.setOrientation(LinearLayout.VERTICAL);
+card.setGravity(Gravity.CENTER_HORIZONTAL);
+card.setPadding(dp(22), dp(25), dp(22), dp(25));
+
+GradientDrawable cardBackground = new GradientDrawable();
+cardBackground.setColor(Color.rgb(255, 249, 230));
+cardBackground.setCornerRadius(dp(24));
+cardBackground.setStroke(dp(2), Color.rgb(50, 50, 50));
+
+card.setBackground(cardBackground);
 
         title = new TextView(this);
         title.setText("Welcome Back!");
