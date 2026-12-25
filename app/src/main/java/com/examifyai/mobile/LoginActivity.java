@@ -192,7 +192,7 @@ root.addView(card, cardParams);
 
         switchMode = new TextView(this);
         switchMode.setText("Don't have an account? Sign Up");
-        switchMode.setTextColor(Color.rgb(0, 212, 255));
+        switchMode.setTextColor(Color.rgb(50, 50, 50));
         switchMode.setTextSize(16);
         switchMode.setTypeface(null, Typeface.BOLD);
         switchMode.setGravity(Gravity.CENTER);
