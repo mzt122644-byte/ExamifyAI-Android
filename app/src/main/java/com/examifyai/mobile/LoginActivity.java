@@ -152,7 +152,7 @@ root.addView(card, cardParams);
         nameInput.setSingleLine(true);
         nameInput.setVisibility(View.GONE);
         styleInput(nameInput);
-        root.addView(nameInput);
+        card.addView(nameInput);
 
         passwordInput = new EditText(this);
         passwordInput.setHint("Password");
