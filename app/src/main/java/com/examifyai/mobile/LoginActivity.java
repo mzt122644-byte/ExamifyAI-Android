@@ -107,8 +107,7 @@ public class LoginActivity extends Activity {
 LinearLayout card = new LinearLayout(this);
 card.setOrientation(LinearLayout.VERTICAL);
 card.setGravity(Gravity.CENTER_HORIZONTAL);
-card.setPadding(dp(22), dp(25), dp(22), dp(25));
-
+card.setPadding(dp(26), dp(30), dp(26), dp(30));
 GradientDrawable cardBackground = new GradientDrawable();
 cardBackground.setColor(Color.rgb(255, 249, 230));
 cardBackground.setCornerRadius(dp(24));
