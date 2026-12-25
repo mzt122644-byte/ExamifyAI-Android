@@ -208,6 +208,7 @@ root.addView(card, cardParams);
         switchMode.setTextSize(16);
         switchMode.setTypeface(null, Typeface.BOLD);
         switchMode.setGravity(Gravity.CENTER);
+        switchMode.setBackgroundResource(android.R.drawable.list_selector_background);
         switchMode.setPadding(0, dp(18), 0, dp(18));
         card.addView(switchMode);
 
