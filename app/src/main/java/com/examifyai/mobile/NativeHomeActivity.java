@@ -1622,7 +1622,6 @@ nextRankXP.setTextSize(14);
 nextRankXP.setTextColor(textColor);
 nextRankXP.setGravity(Gravity.CENTER);
 nextRankXP.setPadding(10, 8, 10, 16);
-
 layout.addView(nextRankXP);
     layout.addView(profileLabel(tr("Personal Information")));
     layout.addView(nameInput);
