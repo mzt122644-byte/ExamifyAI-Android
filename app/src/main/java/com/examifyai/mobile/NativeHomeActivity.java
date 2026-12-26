@@ -77,6 +77,8 @@ public class NativeHomeActivity extends Activity {
 
     private static final String HISTORY_PREFS = "ExamifyQuizHistory";
     private static final String HISTORY_KEY = "saved_quizzes";
+    private static final String XP_PREFS = "ExamifyXP";
+    private static final String XP_KEY = "total_xp";
 
     private static final MediaType JSON_MEDIA_TYPE =
             MediaType.parse("application/json; charset=utf-8");
