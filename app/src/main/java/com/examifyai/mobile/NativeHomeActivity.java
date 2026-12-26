@@ -115,6 +115,21 @@ public class NativeHomeActivity extends Activity {
 
     return "Mythic Legend";
     }
+    private String getRankAvatar() {
+    int xp = getTotalXP();
+
+    if (xp < 100) return "🥉";
+    if (xp < 200) return "🛡️";
+    if (xp < 300) return "⚔️";
+    if (xp < 400) return "🥇";
+    if (xp < 500) return "💠";
+    if (xp < 600) return "💎";
+    if (xp < 700) return "👑";
+    if (xp < 800) return "🔥";
+    if (xp < 900) return "🦸";
+
+    return "🌟";
+}
     private String tr(String text) {
     boolean isArabic = getSharedPreferences(
             SETTINGS_PREFS, MODE_PRIVATE
