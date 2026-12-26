@@ -447,10 +447,10 @@ xpProgress.setProgress(getTotalXP() % 100);
 
 LinearLayout.LayoutParams progressParams =
         new LinearLayout.LayoutParams(
-                -1, dp(12)
+                -1, 12
         );
 
-progressParams.setMargins(10, dp(12), 10, dp(12));
+progressParams.setMargins(10, 12, 10, 12);
 
 rankCard.addView(xpProgress, progressParams);
 rankCard.addView(rankAvatar);
@@ -1631,7 +1631,7 @@ profileXPProgress.setProgress(getTotalXP() % 100);
 
 layout.addView(profileXPProgress,
         new LinearLayout.LayoutParams(
-                -1, dp(12)
+                -1, 12
         ));
 layout.addView(profileRank);
     TextView nextRankXP = new TextView(this);
