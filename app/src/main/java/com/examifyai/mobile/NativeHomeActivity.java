@@ -455,6 +455,12 @@ progressParams.setMargins(10, dp(12), 10, dp(12));
 rankCard.addView(xpProgress, progressParams);
 rankCard.addView(rankAvatar);
 rankCard.addView(rankTitle);
+TextView levelText = new TextView(this);
+levelText.setText("Level " + getPlayerLevel());
+levelText.setTextSize(16);
+levelText.setTextColor(textColor);
+levelText.setGravity(Gravity.CENTER);
+rankCard.addView(levelText);
 rankCard.addView(xpText);
 TextView nextRankText = new TextView(this);
 
