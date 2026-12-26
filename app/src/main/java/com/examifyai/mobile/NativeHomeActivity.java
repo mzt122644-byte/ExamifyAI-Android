@@ -100,6 +100,21 @@ public class NativeHomeActivity extends Activity {
             .putInt(XP_KEY, currentXP + points)
             .apply();
     }
+    private String getRankName() {
+    int xp = getTotalXP();
+
+    if (xp < 100) return "Rookie";
+    if (xp < 200) return "Bronze Warrior";
+    if (xp < 300) return "Silver Warrior";
+    if (xp < 400) return "Gold Warrior";
+    if (xp < 500) return "Platinum Knight";
+    if (xp < 600) return "Diamond Knight";
+    if (xp < 700) return "Master";
+    if (xp < 800) return "Grandmaster";
+    if (xp < 900) return "Legendary Hero";
+
+    return "Mythic Legend";
+    }
     private String tr(String text) {
     boolean isArabic = getSharedPreferences(
             SETTINGS_PREFS, MODE_PRIVATE
