@@ -92,6 +92,14 @@ public class NativeHomeActivity extends Activity {
     return getSharedPreferences(XP_PREFS, MODE_PRIVATE)
             .getInt(XP_KEY, 0);
     }
+    private void addXP(int points) {
+    int currentXP = getTotalXP();
+
+    getSharedPreferences(XP_PREFS, MODE_PRIVATE)
+            .edit()
+            .putInt(XP_KEY, currentXP + points)
+            .apply();
+    }
     private String tr(String text) {
     boolean isArabic = getSharedPreferences(
             SETTINGS_PREFS, MODE_PRIVATE
