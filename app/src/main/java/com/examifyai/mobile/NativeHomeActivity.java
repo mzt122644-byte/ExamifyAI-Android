@@ -1613,6 +1613,7 @@ private void displayProfile(JSONObject profile, String token) {
 profileRank.setText(
         getRankAvatar() + "  " + getRankName()
         + "\n⭐ " + getTotalXP() + " XP"
++ "\n🏅 Level " + getPlayerLevel()
 );
 profileRank.setTextSize(20);
 profileRank.setTextColor(textColor);
