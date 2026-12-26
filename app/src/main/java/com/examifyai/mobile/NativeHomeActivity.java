@@ -1595,6 +1595,19 @@ profileRank.setTextColor(textColor);
 profileRank.setGravity(Gravity.CENTER);
 profileRank.setPadding(10, 20, 10, 20);
 
+android.widget.ProgressBar profileXPProgress =
+        new android.widget.ProgressBar(
+                this, null,
+                android.R.attr.progressBarStyleHorizontal
+        );
+
+profileXPProgress.setMax(100);
+profileXPProgress.setProgress(getTotalXP() % 100);
+
+layout.addView(profileXPProgress,
+        new LinearLayout.LayoutParams(
+                -1, dp(12)
+        ));
 layout.addView(profileRank);
     layout.addView(profileLabel(tr("Personal Information")));
     layout.addView(nameInput);
