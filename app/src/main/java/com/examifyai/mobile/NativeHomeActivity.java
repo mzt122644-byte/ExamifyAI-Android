@@ -92,6 +92,9 @@ public class NativeHomeActivity extends Activity {
     return getSharedPreferences(XP_PREFS, MODE_PRIVATE)
             .getInt(XP_KEY, 0);
     }
+    private int getPlayerLevel() {
+    return Math.min(10, (getTotalXP() / 100) + 1);
+    }
     private void addXP(int points) {
     int currentXP = getTotalXP();
 
