@@ -1609,6 +1609,21 @@ layout.addView(profileXPProgress,
                 -1, dp(12)
         ));
 layout.addView(profileRank);
+    TextView nextRankXP = new TextView(this);
+
+int remainingXP = 100 - (getTotalXP() % 100);
+
+nextRankXP.setText(
+        tr("XP remaining for next rank") 
+        + ": " + remainingXP + " XP"
+);
+
+nextRankXP.setTextSize(14);
+nextRankXP.setTextColor(textColor);
+nextRankXP.setGravity(Gravity.CENTER);
+nextRankXP.setPadding(10, 8, 10, 16);
+
+layout.addView(nextRankXP);
     layout.addView(profileLabel(tr("Personal Information")));
     layout.addView(nameInput);
     layout.addView(bioInput);
