@@ -1267,6 +1267,7 @@ JSONArray history = getSavedHistory();
     quiz.put("review", review);
 
     history.put(quiz);
+    addXP(10 + (score * 5));
 
     getSharedPreferences(HISTORY_PREFS, MODE_PRIVATE)
             .edit()
