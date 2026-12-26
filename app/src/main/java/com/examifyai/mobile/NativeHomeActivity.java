@@ -1585,7 +1585,17 @@ private void displayProfile(JSONObject profile, String token) {
     );
 
     emailInput.setEnabled(false);
+    TextView profileRank = new TextView(this);
+profileRank.setText(
+        getRankAvatar() + "  " + getRankName()
+        + "\n⭐ " + getTotalXP() + " XP"
+);
+profileRank.setTextSize(20);
+profileRank.setTextColor(textColor);
+profileRank.setGravity(Gravity.CENTER);
+profileRank.setPadding(10, 20, 10, 20);
 
+layout.addView(profileRank);
     layout.addView(profileLabel(tr("Personal Information")));
     layout.addView(nameInput);
     layout.addView(bioInput);
