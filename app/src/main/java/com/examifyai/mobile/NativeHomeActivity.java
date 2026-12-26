@@ -453,6 +453,21 @@ rankCard.addView(xpProgress, progressParams);
 rankCard.addView(rankAvatar);
 rankCard.addView(rankTitle);
 rankCard.addView(xpText);
+TextView nextRankText = new TextView(this);
+
+int remainingXP = 100 - (getTotalXP() % 100);
+
+nextRankText.setText(
+        tr("XP remaining for next rank")
+        + ": " + remainingXP + " XP"
+);
+
+nextRankText.setTextSize(14);
+nextRankText.setTextColor(textColor);
+nextRankText.setGravity(Gravity.CENTER);
+nextRankText.setPadding(10, 8, 10, 8);
+
+rankCard.addView(nextRankText);
 
 layout.addView(rankCard);
 
