@@ -433,7 +433,23 @@ TextView xpText = new TextView(this);
 xpText.setText("⭐ " + getTotalXP() + " XP");
 xpText.setTextSize(16);
 xpText.setTextColor(textColor);
+android.widget.ProgressBar xpProgress =
+        new android.widget.ProgressBar(
+                this, null,
+                android.R.attr.progressBarStyleHorizontal
+        );
 
+xpProgress.setMax(100);
+xpProgress.setProgress(getTotalXP() % 100);
+
+LinearLayout.LayoutParams progressParams =
+        new LinearLayout.LayoutParams(
+                -1, dp(12)
+        );
+
+progressParams.setMargins(10, dp(12), 10, dp(12));
+
+rankCard.addView(xpProgress, progressParams);
 rankCard.addView(rankAvatar);
 rankCard.addView(rankTitle);
 rankCard.addView(xpText);
