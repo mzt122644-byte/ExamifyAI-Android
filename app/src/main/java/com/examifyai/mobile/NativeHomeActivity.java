@@ -1697,9 +1697,87 @@ private void getAccessToken(ProfileTokenCallback callback) {
     SharedPreferences prefs =
             getSharedPreferences("ExamifySession", MODE_PRIVATE);
 
-    String token = prefs.getString("access_token", "");
+    String refreshToken = prefs.getString("refresh_token", "");
 
-    callback.onTokenReceived(token);
+    if (refreshToken.isEmpty()) {
+        callback.onTokenReceived("");
+        return;
+    }
+
+    try {
+        JSONObject data = new JSONObject();
+        data.put("refresh_token", refreshToken);
+
+        RequestBody body = RequestBody.create(
+                data.toString(),
+                JSON_MEDIA_TYPE
+        );
+
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                callback.onTokenReceived("");
+            }
+
+            @Override
+            public void onResponse(Call call, Response response)
+                    throws IOException {
+
+                String responseBody = response.body() == null
+                        ? ""
+                        : response.body().string();
+
+                if (!response.isSuccessful()) {
+                    callback.onTokenReceived("");
+                    return;
+                }
+
+                try {
+                    JSONObject result = new JSONObject(responseBody);
+
+                    String newAccessToken =
+                            result.optString("access_token", "");
+
+                    String newRefreshToken =
+                            result.optString("refresh_token", "");
+
+                    if (newAccessToken.isEmpty()) {
+                        callback.onTokenReceived("");
+                        return;
+                    }
+
+                    SharedPreferences session =
+                            getSharedPreferences(
+                                    "ExamifySession", MODE_PRIVATE);
+
+                    session.edit()
+                            .putString("access_token", newAccessToken)
+                            .putString(
+                                    "refresh_token",
+                                    newRefreshToken.isEmpty()
+                                            ? refreshToken
+                                            : newRefreshToken
+                            )
+                            .apply();
+
+                    callback.onTokenReceived(newAccessToken);
+
+                } catch (Exception e) {
+                    callback.onTokenReceived("");
+                }
+            }
+        });
+
+    } catch (Exception e) {
+        callback.onTokenReceived("");
+    }
 }
 
 private void showProfileError(String message) {
