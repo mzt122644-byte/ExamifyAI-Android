@@ -412,6 +412,33 @@ public class NativeHomeActivity extends Activity {
     private void addDashboard(LinearLayout layout) {
 
         addSectionTitle(layout, tr("✨ Learning Dashboard"));
+        LinearLayout rankCard = new LinearLayout(this);
+rankCard.setOrientation(LinearLayout.VERTICAL);
+rankCard.setGravity(Gravity.CENTER);
+rankCard.setPadding(20, 20, 20, 20);
+rankCard.setBackgroundColor(cardColor);
+
+TextView rankAvatar = new TextView(this);
+rankAvatar.setText(getRankAvatar());
+rankAvatar.setTextSize(48);
+rankAvatar.setGravity(Gravity.CENTER);
+
+TextView rankTitle = new TextView(this);
+rankTitle.setText(getRankName());
+rankTitle.setTextSize(20);
+rankTitle.setTextColor(textColor);
+rankTitle.setTypeface(null, Typeface.BOLD);
+
+TextView xpText = new TextView(this);
+xpText.setText("⭐ " + getTotalXP() + " XP");
+xpText.setTextSize(16);
+xpText.setTextColor(textColor);
+
+rankCard.addView(rankAvatar);
+rankCard.addView(rankTitle);
+rankCard.addView(xpText);
+
+layout.addView(rankCard);
 
         JSONArray history = getSavedHistory();
 
