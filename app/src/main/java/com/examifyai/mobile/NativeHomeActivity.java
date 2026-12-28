@@ -1637,7 +1637,7 @@ profileRankAvatar.setGravity(Gravity.CENTER);
     emailInput.setEnabled(false);
     TextView profileRank = new TextView(this);
 profileRank.setText(
-        getRankAvatar() + "  " + getRankName()
+        getRankName()
         + "\n⭐ " + getTotalXP() + " XP"
 + "\n🏅 Level " + getPlayerLevel()
 );
