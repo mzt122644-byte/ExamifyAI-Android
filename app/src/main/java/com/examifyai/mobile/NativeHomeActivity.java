@@ -440,7 +440,7 @@ rankCard.setBackgroundColor(cardColor);
 ImageView rankAvatar = new ImageView(this);
 rankAvatar.setImageResource(getRankAvatarResource());
 rankAvatar.setLayoutParams(new LinearLayout.LayoutParams(
-        dp(110), dp(110)
+        110, 110
 ));
 rankAvatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
 rankAvatar.setAdjustViewBounds(true);
