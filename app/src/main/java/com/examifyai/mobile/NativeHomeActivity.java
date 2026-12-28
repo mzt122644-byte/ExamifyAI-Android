@@ -1659,6 +1659,7 @@ layout.addView(profileXPProgress,
         new LinearLayout.LayoutParams(
                 -1, 12
         ));
+layout.addView(profileRankAvatar);
 layout.addView(profileRank);
     TextView nextRankXP = new TextView(this);
 
