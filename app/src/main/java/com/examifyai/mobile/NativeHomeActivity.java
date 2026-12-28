@@ -421,10 +421,13 @@ rankCard.setGravity(Gravity.CENTER);
 rankCard.setPadding(20, 20, 20, 20);
 rankCard.setBackgroundColor(cardColor);
 
-TextView rankAvatar = new TextView(this);
-rankAvatar.setText(getRankAvatar());
-rankAvatar.setTextSize(48);
-rankAvatar.setGravity(Gravity.CENTER);
+ImageView rankAvatar = new ImageView(this);
+rankAvatar.setImageResource(getRankAvatarResource());
+rankAvatar.setLayoutParams(new LinearLayout.LayoutParams(
+        dp(110), dp(110)
+));
+rankAvatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+rankAvatar.setAdjustViewBounds(true);
 
 TextView rankTitle = new TextView(this);
 rankTitle.setText(getRankName());
