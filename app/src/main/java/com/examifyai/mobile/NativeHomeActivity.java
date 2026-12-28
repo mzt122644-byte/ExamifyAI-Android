@@ -1626,7 +1626,14 @@ private void displayProfile(JSONObject profile, String token) {
             tr("Email Address"),
             profile.optString("email", "")
     );
-
+ImageView profileRankAvatar = new ImageView(this);
+profileRankAvatar.setImageResource(getRankAvatarResource());
+profileRankAvatar.setLayoutParams(new LinearLayout.LayoutParams(
+        110, 110
+));
+profileRankAvatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+profileRankAvatar.setAdjustViewBounds(true);
+profileRankAvatar.setGravity(Gravity.CENTER);
     emailInput.setEnabled(false);
     TextView profileRank = new TextView(this);
 profileRank.setText(
