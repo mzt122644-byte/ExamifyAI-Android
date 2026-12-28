@@ -133,6 +133,21 @@ public class NativeHomeActivity extends Activity {
 
     return "🌟";
 }
+    private int getRankAvatarResource() {
+    int xp = getTotalXP();
+
+    if (xp < 100) return R.drawable.rank_rookie;
+    if (xp < 200) return R.drawable.rank_bronze;
+    if (xp < 300) return R.drawable.rank_silver;
+    if (xp < 400) return R.drawable.rank_gold;
+    if (xp < 500) return R.drawable.rank_platinum;
+    if (xp < 600) return R.drawable.rank_diamond;
+    if (xp < 700) return R.drawable.rank_master;
+    if (xp < 800) return R.drawable.rank_grandmaster;
+    if (xp < 900) return R.drawable.rank_legendary;
+
+    return R.drawable.rank_mythic;
+    }
     private String tr(String text) {
     boolean isArabic = getSharedPreferences(
             SETTINGS_PREFS, MODE_PRIVATE
