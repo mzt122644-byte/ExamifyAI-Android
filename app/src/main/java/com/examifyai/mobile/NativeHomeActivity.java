@@ -1619,7 +1619,6 @@ profileRankAvatar.setLayoutParams(new LinearLayout.LayoutParams(
 ));
 profileRankAvatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
 profileRankAvatar.setAdjustViewBounds(true);
-profileRankAvatar.setGravity(Gravity.CENTER);
     emailInput.setEnabled(false);
     TextView profileRank = new TextView(this);
 profileRank.setText(
