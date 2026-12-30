@@ -79,6 +79,11 @@ public class NativeHomeActivity extends Activity {
     private int cardColor;
     private int textColor;
     private int secondaryTextColor;
+    // ================= PAGE NAVIGATION =================
+
+private LinearLayout mainRoot;
+private LinearLayout pageContainer;
+private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
     private boolean darkMode = false;
     private boolean arabicMode = true;
