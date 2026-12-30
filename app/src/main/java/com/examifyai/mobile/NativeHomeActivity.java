@@ -1914,6 +1914,11 @@ card.setForeground(
             RadioButton button = new RadioButton(this);
             button.setText(String.valueOf(count));
             button.setTextColor(Color.rgb(30, 41, 59));
+            button.setButtonTintList(
+        android.content.res.ColorStateList.valueOf(
+                Color.rgb(79, 70, 229)
+        )
+);
             button.setId(count);
 
             countGroup.addView(button);
@@ -1964,6 +1969,11 @@ card.setForeground(
 
             button.setTag(difficulty);
             button.setTextColor(Color.rgb(30, 41, 59));
+            button.setButtonTintList(
+        android.content.res.ColorStateList.valueOf(
+                Color.rgb(79, 70, 229)
+        )
+);
 
             difficultyGroup.addView(button);
 
@@ -2026,6 +2036,12 @@ card.setForeground(
         });
 
         dialog.show();
+
+if (dialog.getWindow() != null) {
+    dialog.getWindow().setBackgroundDrawableResource(
+            android.R.color.white
+    );
+}
     }
 
     // ================= GENERATE QUIZ =================
