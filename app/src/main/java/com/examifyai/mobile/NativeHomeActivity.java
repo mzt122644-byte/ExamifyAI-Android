@@ -483,10 +483,11 @@ public class NativeHomeActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    super.onCreate(savedInstanceState);
 
-        loadAppSettings();
-        showSplashScreen();
+    loadAppSettings();
+    loadCurrentUserId();
+    showSplashScreen();
     }
 
     // ================= SPLASH SCREEN =================
