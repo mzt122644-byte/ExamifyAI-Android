@@ -1454,12 +1454,7 @@ activeBackground.setStroke(
         card.setBackground(shape);
         card.setElevation(5);
         card.setClipToOutline(true);
-                card.setStateListAnimator(
-                android.animation.AnimatorInflater.loadStateListAnimator(
-                        this,
-                        android.R.animator.fade_in
-                )
-        );
+
                 card.setForeground(
                 new android.graphics.drawable.RippleDrawable(
                         android.content.res.ColorStateList.valueOf(Color.argb(35, 79, 70, 229)),
