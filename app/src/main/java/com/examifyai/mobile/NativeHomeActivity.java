@@ -1412,13 +1412,13 @@ activeBackground.setStroke(
             String title
     ) {
 
-        TextView text = new TextView(this);
+                TextView text = new TextView(this);
         text.setText(title);
-        text.setTextSize(18);
+        text.setTextSize(19);
         text.setTextColor(textColor);
         text.setTypeface(null, Typeface.BOLD);
-        text.setPadding(0, 22, 0, 13);
-
+        text.setPadding(0, 26, 0, 16);
+        text.setLetterSpacing(0.01f);
         applyDirection(text);
 
         layout.addView(text);
