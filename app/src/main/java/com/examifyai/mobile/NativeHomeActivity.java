@@ -219,7 +219,14 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
         if (!isArabic) return text;
 
         switch (text) {
+            case "Dashboard":
+    return "لوحة التحكم";
 
+case "Create Quiz":
+    return "إنشاء اختبار";
+
+case "Your Learning":
+    return "تعلّمك";
             case "Great Job!":
                 return "أحسنت!";
 
@@ -492,13 +499,24 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
     // ================= ACTIVITY START =================
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+
+    if (savedInstanceState != null) {
+        selectedPage = savedInstanceState.getInt("selected_page", 0);
+    }
 
     loadAppSettings();
     loadCurrentUserId();
     showSplashScreen();
-    }
+}
+
+@Override
+protected void onSaveInstanceState(Bundle outState) {
+    super.onSaveInstanceState(outState);
+
+    outState.putInt("selected_page", selectedPage);
+}
     private void loadCurrentUserId() {
 
     String token = getAccessToken();
