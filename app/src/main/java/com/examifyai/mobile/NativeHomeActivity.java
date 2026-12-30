@@ -636,11 +636,15 @@ if (!currentUserId.isEmpty()) {
                     saveXPToSupabase(finalXP);
                 }
 
-                runOnUiThread(() -> {
-                    if (!isFinishing()) {
-                        buildHomeScreen();
-                    }
-                });
+     runOnUiThread(() -> {
+    if (!isFinishing()) {
+        updateThemeColors();
+
+        if (selectedPage == 0 && pageContainer != null) {
+            renderSelectedPage();
+        }
+    }
+});
 
             } catch (Exception e) {
                 e.printStackTrace();
