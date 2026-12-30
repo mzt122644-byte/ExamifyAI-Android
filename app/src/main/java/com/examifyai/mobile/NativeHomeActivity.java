@@ -292,7 +292,11 @@ case "Your Learning":
 
             case "Ready to test your knowledge?":
                 return "هل أنت مستعد لاختبار معرفتك؟";
+                        case "Create Your Quiz":
+                return "أنشئ اختبارك";
 
+            case "Choose Your Material":
+                return "اختر مصدر الأسئلة";
             case "📚 Create Your Quiz":
                 return "📚 أنشئ اختبارك";
 
@@ -1426,25 +1430,28 @@ activeBackground.setStroke(
             String subtitle
     ) {
 
-        LinearLayout card = new LinearLayout(this);
+                LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(19, 19, 19, 19);
+        card.setPadding(22, 22, 22, 22);
+        card.setClickable(true);
+        card.setFocusable(true);
 
         applyDirection(card);
 
-        GradientDrawable shape = new GradientDrawable();
+                GradientDrawable shape = new GradientDrawable();
         shape.setColor(cardColor);
-        shape.setCornerRadius(20);
+        shape.setCornerRadius(23);
 
         shape.setStroke(
                 1,
                 darkMode
                         ? Color.rgb(71, 85, 105)
-                        : Color.rgb(226, 232, 240)
+                        : Color.rgb(219, 226, 240)
         );
 
         card.setBackground(shape);
-        card.setElevation(2);
+        card.setElevation(5);
+        card.setClipToOutline(true);
 
         TextView heading = new TextView(this);
         heading.setText(title);
@@ -1508,7 +1515,7 @@ activeBackground.setStroke(
                         LinearLayout.LayoutParams.WRAP_CONTENT
                 );
 
-        params.setMargins(0, 0, 0, 12);
+        params.setMargins(0, 0, 0, 16);
 
         layout.addView(card, params);
     }
