@@ -1004,12 +1004,12 @@ activeBackground.setStroke(
 
     TextView iconView = new TextView(this);
     iconView.setText(icon);
-    iconView.setTextSize(20);
+    iconView.setTextSize(22);
     iconView.setGravity(Gravity.CENTER);
 
     TextView titleView = new TextView(this);
     titleView.setText(title);
-    titleView.setTextSize(10);
+    titleView.setTextSize(11);
     titleView.setGravity(Gravity.CENTER);
     titleView.setTypeface(
             null,
