@@ -896,7 +896,7 @@ private void renderSelectedPage() {
 
     LinearLayout heroCard = new LinearLayout(this);
     heroCard.setOrientation(LinearLayout.VERTICAL);
-    heroCard.setPadding(22, 24, 22, 24);
+    heroCard.setPadding(24, 28, 24, 28);
     applyDirection(heroCard);
 
     GradientDrawable heroBackground = new GradientDrawable();
@@ -904,30 +904,32 @@ private void renderSelectedPage() {
             Color.rgb(30, 41, 59),
             Color.rgb(49, 46, 129)
     });
-    heroBackground.setCornerRadius(24);
+    heroBackground.setCornerRadius(28);
     heroCard.setBackground(heroBackground);
-    heroCard.setElevation(5);
+    heroCard.setElevation(8);
 
     TextView heroIcon = new TextView(this);
     heroIcon.setText("⚔️");
-    heroIcon.setTextSize(38);
+    heroIcon.setTextSize(42);
     heroIcon.setGravity(Gravity.CENTER);
+    heroIcon.setPadding(0, 0, 0, 6);
     heroCard.addView(heroIcon);
 
     TextView heroTitle = new TextView(this);
     heroTitle.setText(tr("Create Your Quiz"));
-    heroTitle.setTextSize(23);
-    heroTitle.setTextColor(Color.WHITE);
+    heroTitle.setTextSize(25);
+    heroTitle.setTextColor(Color.rgb(248, 250, 255));
     heroTitle.setTypeface(null, Typeface.BOLD);
     heroTitle.setGravity(Gravity.CENTER);
-    heroTitle.setPadding(0, 10, 0, 6);
+    heroTitle.setPadding(0, 14, 0, 10);
     heroCard.addView(heroTitle);
 
     TextView heroSubtitle = new TextView(this);
     heroSubtitle.setText(
             tr("Learn. Challenge. Level Up.")
     );
-    heroSubtitle.setTextSize(14);
+    heroSubtitle.setTextSize(15);
+    heroSubtitle.setPadding(0, 4, 0, 0);
     heroSubtitle.setTextColor(Color.rgb(226, 232, 255));
     heroSubtitle.setGravity(Gravity.CENTER);
     heroCard.addView(heroSubtitle);
@@ -1455,7 +1457,8 @@ activeBackground.setStroke(
 
         TextView heading = new TextView(this);
         heading.setText(title);
-        heading.setTextSize(17);
+        heading.setTextSize(18);
+        heading.setPadding(0, 0, 0, 3);
         heading.setTextColor(textColor);
         heading.setTypeface(null, Typeface.BOLD);
 
@@ -1463,9 +1466,10 @@ activeBackground.setStroke(
 
         TextView detail = new TextView(this);
         detail.setText(subtitle);
-        detail.setTextSize(13);
+        detail.setTextSize(14);
         detail.setTextColor(secondaryTextColor);
         detail.setPadding(0, 8, 0, 0);
+        detail.setLineSpacing(2, 1.0f);
 
         applyDirection(detail);
 
