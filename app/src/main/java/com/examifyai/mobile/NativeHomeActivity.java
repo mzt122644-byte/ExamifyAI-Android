@@ -620,6 +620,54 @@ if (!currentUserId.isEmpty()) {
         }
     });
     }
+    private void saveXPToSupabase(int xp) {
+
+    if (currentUserId.isEmpty()) {
+        return;
+    }
+
+    String token = getAccessToken();
+
+    if (token.isEmpty()) {
+        return;
+    }
+
+    try {
+        JSONObject json = new JSONObject();
+        json.put("total_xp", xp);
+
+        RequestBody body = RequestBody.create(
+                json.toString(),
+                JSON_MEDIA_TYPE
+        );
+
+        Request request = new Request.Builder()
+                .url(PROFILES_URL + "?id=eq." + currentUserId)
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + token)
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .patch(body)
+                .build();
+
+        client.newCall(request).enqueue(new Callback() {
+
+            @Override
+            public void onFailure(Call call, IOException e) {
+                e.printStackTrace();
+            }
+
+            @Override
+            public void onResponse(Call call, Response response)
+                    throws IOException {
+                response.close();
+            }
+        });
+
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+    }
     // ================= SPLASH SCREEN =================
 
     private void showSplashScreen() {
