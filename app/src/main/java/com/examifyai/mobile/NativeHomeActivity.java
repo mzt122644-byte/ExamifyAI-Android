@@ -2042,7 +2042,7 @@ if (dialog.getWindow() != null) {
             android.R.color.white
     );
 }
-    }
+    
 dialog.getButton(
         AlertDialog.BUTTON_POSITIVE
 ).setTextColor(Color.rgb(79, 70, 229));
@@ -2050,6 +2050,7 @@ dialog.getButton(
 dialog.getButton(
         AlertDialog.BUTTON_NEGATIVE
 ).setTextColor(Color.rgb(100, 116, 139));
+    }
     // ================= GENERATE QUIZ =================
 
     private void generateQuiz() {
