@@ -2646,7 +2646,7 @@ public class NativeHomeActivity extends Activity {
                 pageButtonParams()
         );
 
-        setContentView(root);
+        setScrollablePage(root);
     }
 
     private void addResultRow(
@@ -2833,7 +2833,7 @@ public class NativeHomeActivity extends Activity {
             }
         }
 
-        setContentView(root);
+        setScrollablePage(root);
     }
 
     // ================= SAVED QUIZ DETAILS =================
@@ -3045,7 +3045,7 @@ public class NativeHomeActivity extends Activity {
                 pageButtonParams()
         );
 
-        setContentView(root);
+        setScrollablePage(root);
     }
 
     // ================= COMMON PAGE HELPERS =================
@@ -3638,7 +3638,7 @@ public class NativeHomeActivity extends Activity {
                 pageButtonParams()
         );
 
-        setContentView(root);
+        setScrollablePage(root);
     }
 
     // ================= PROFILE FIELD =================
@@ -3990,7 +3990,7 @@ public class NativeHomeActivity extends Activity {
                 pageButtonParams()
         );
 
-        setContentView(root);
+        setScrollablePage(root);
     }
 
     // ================= ACCESS TOKEN =================
