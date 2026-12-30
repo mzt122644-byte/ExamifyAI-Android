@@ -3050,40 +3050,7 @@ public class NativeHomeActivity extends Activity {
 
     // ================= COMMON PAGE HELPERS =================
 
-    private LinearLayout createPageRoot() {
 
-        LinearLayout root = new LinearLayout(this);
-
-        root.setOrientation(
-                LinearLayout.VERTICAL
-        );
-
-        root.setPadding(20, 20, 20, 25);
-        root.setBackgroundColor(backgroundColor);
-
-        ScrollView scroll = new ScrollView(this);
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(
-                LinearLayout.VERTICAL
-        );
-
-        content.setPadding(0, 0, 0, 15);
-
-        scroll.addView(content);
-
-        root.addView(
-                scroll,
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        0,
-                        1
-                )
-        );
-
-        // The root stores the content layout as its first child.
-        return root;
-    }
 
     private void addPageHeader(
             LinearLayout root,
