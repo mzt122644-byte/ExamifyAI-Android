@@ -886,25 +886,73 @@ private void renderSelectedPage() {
 
     // CREATE QUIZ PAGE
 
-    else if (selectedPage == 1) {
+   else if (selectedPage == 1) {
 
-        addSectionTitle(
-                content,
-                tr("⚔️ Create Your Quiz")
-        );
+    // CREATE QUIZ HERO SECTION
 
-        addActionCard(
-                content,
-                tr("📄 Quiz from PDF"),
-                tr("Upload a PDF and generate an AI quiz.")
-        );
+    LinearLayout heroCard = new LinearLayout(this);
+    heroCard.setOrientation(LinearLayout.VERTICAL);
+    heroCard.setPadding(22, 24, 22, 24);
+    applyDirection(heroCard);
 
-        addActionCard(
-                content,
-                tr("✍️ Quiz from Text"),
-                tr("Enter your text and create questions.")
-        );
-    }
+    GradientDrawable heroBackground = new GradientDrawable();
+    heroBackground.setColors(new int[]{
+            Color.rgb(30, 41, 59),
+            Color.rgb(49, 46, 129)
+    });
+    heroBackground.setCornerRadius(24);
+    heroCard.setBackground(heroBackground);
+    heroCard.setElevation(5);
+
+    TextView heroIcon = new TextView(this);
+    heroIcon.setText("⚔️");
+    heroIcon.setTextSize(38);
+    heroIcon.setGravity(Gravity.CENTER);
+    heroCard.addView(heroIcon);
+
+    TextView heroTitle = new TextView(this);
+    heroTitle.setText(tr("Create Your Quiz"));
+    heroTitle.setTextSize(23);
+    heroTitle.setTextColor(Color.WHITE);
+    heroTitle.setTypeface(null, Typeface.BOLD);
+    heroTitle.setGravity(Gravity.CENTER);
+    heroTitle.setPadding(0, 10, 0, 6);
+    heroCard.addView(heroTitle);
+
+    TextView heroSubtitle = new TextView(this);
+    heroSubtitle.setText(
+            tr("Learn. Challenge. Level Up.")
+    );
+    heroSubtitle.setTextSize(14);
+    heroSubtitle.setTextColor(Color.rgb(226, 232, 255));
+    heroSubtitle.setGravity(Gravity.CENTER);
+    heroCard.addView(heroSubtitle);
+
+    LinearLayout.LayoutParams heroParams =
+            new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+    heroParams.setMargins(0, 22, 0, 22);
+    content.addView(heroCard, heroParams);
+
+    addSectionTitle(
+            content,
+            tr("Choose Your Material")
+    );
+
+    addActionCard(
+            content,
+            tr("📄 Quiz from PDF"),
+            tr("Upload a PDF and generate an AI quiz.")
+    );
+
+    addActionCard(
+            content,
+            tr("✍️ Quiz from Text"),
+            tr("Enter your text and create questions.")
+    );
+   }
 
     // YOUR LEARNING PAGE
 
