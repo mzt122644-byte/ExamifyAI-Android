@@ -1460,7 +1460,12 @@ activeBackground.setStroke(
                         android.R.animator.fade_in
                 )
         );
-
+                card.setForeground(
+                new android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(Color.argb(35, 79, 70, 229)),
+                        null, null
+                )
+        );
         TextView heading = new TextView(this);
         heading.setText(title);
         heading.setTextSize(18);
