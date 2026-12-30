@@ -978,6 +978,7 @@ private void addNavigationItem(
     item.setOrientation(LinearLayout.VERTICAL);
     item.setGravity(Gravity.CENTER);
     item.setPadding(4, 8, 4, 8);
+    item.setMinimumHeight(58);
 
     if (selectedPage == page) {
 
