@@ -489,7 +489,58 @@ public class NativeHomeActivity extends Activity {
     loadCurrentUserId();
     showSplashScreen();
     }
+    private void loadCurrentUserId() {
 
+    String token = getAccessToken();
+
+    if (token == null || token.isEmpty()) {
+        return;
+    }
+
+    Request request = new Request.Builder()
+            .url(AUTH_USER_URL)
+            .addHeader("apikey", SUPABASE_KEY)
+            .addHeader("Authorization", "Bearer " + token)
+            .get()
+            .build();
+
+    client.newCall(request).enqueue(new Callback() {
+
+        @Override
+        public void onFailure(Call call, IOException e) {
+            e.printStackTrace();
+        }
+
+        @Override
+        public void onResponse(
+                Call call,
+                Response response
+        ) throws IOException {
+
+            String responseText =
+                    response.body() != null
+                            ? response.body().string()
+                            : "";
+
+            response.close();
+
+            if (!response.isSuccessful()) {
+                return;
+            }
+
+            try {
+                JSONObject user =
+                        new JSONObject(responseText);
+
+                currentUserId =
+                        user.optString("id", "");
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    });
+    }
     // ================= SPLASH SCREEN =================
 
     private void showSplashScreen() {
