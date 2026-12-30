@@ -83,6 +83,8 @@ public class NativeHomeActivity extends Activity {
 
 private LinearLayout mainRoot;
 private LinearLayout pageContainer;
+private LinearLayout bottomNavigation;
+
 private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
     private boolean darkMode = false;
@@ -724,58 +726,112 @@ if (!currentUserId.isEmpty()) {
         );
     }
 
-    // ================= HOME DASHBOARD =================
+    // ================= HOME SCREEN =================
 
-    private void buildHomeScreen() {
+private void buildHomeScreen() {
 
-        updateThemeColors();
+    updateThemeColors();
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(backgroundColor);
-        applyDirection(root);
+    mainRoot = new LinearLayout(this);
+    mainRoot.setOrientation(LinearLayout.VERTICAL);
+    mainRoot.setBackgroundColor(backgroundColor);
+    mainRoot.setPadding(0, 0, 0, 0);
+    applyDirection(mainRoot);
 
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.setFillViewport(true);
+    pageContainer = new LinearLayout(this);
+    pageContainer.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(20, 18, 20, 28);
-        applyDirection(content);
+    mainRoot.addView(
+            pageContainer,
+            new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    0,
+                    1
+            )
+    );
 
-        // HEADER
+    bottomNavigation = new LinearLayout(this);
+    bottomNavigation.setOrientation(LinearLayout.HORIZONTAL);
+    bottomNavigation.setGravity(Gravity.CENTER);
+    bottomNavigation.setPadding(8, 8, 8, 8);
+    bottomNavigation.setElevation(16);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        applyDirection(header);
+    GradientDrawable navBackground = new GradientDrawable();
+    navBackground.setColor(darkMode
+            ? Color.rgb(30, 41, 59)
+            : Color.WHITE);
+    navBackground.setCornerRadius(28);
 
-        TextView brand = new TextView(this);
-        brand.setText("⚔️ EXAMIFY AI");
-        brand.setTextSize(21);
-        brand.setTextColor(textColor);
-        brand.setTypeface(null, Typeface.BOLD);
+    bottomNavigation.setBackground(navBackground);
 
-        header.addView(brand,
-                new LinearLayout.LayoutParams(
-                        0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        1
-                ));
+    LinearLayout.LayoutParams navParams =
+            new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
 
-        TextView menuButton = new TextView(this);
-        menuButton.setText("☰");
-        menuButton.setTextSize(27);
-        menuButton.setTextColor(textColor);
-        menuButton.setGravity(Gravity.CENTER);
-        menuButton.setPadding(12, 5, 12, 5);
-        menuButton.setOnClickListener(v -> showSidebar());
+    navParams.setMargins(18, 8, 18, 20);
 
-        header.addView(menuButton);
+    mainRoot.addView(bottomNavigation, navParams);
 
-        content.addView(header);
+    setContentView(mainRoot);
 
-        // WELCOME SECTION
+    renderSelectedPage();
+}
+
+
+// ================= PAGE RENDERING =================
+
+private void renderSelectedPage() {
+
+    if (pageContainer == null) return;
+
+    pageContainer.removeAllViews();
+
+    ScrollView scrollView = new ScrollView(this);
+    scrollView.setFillViewport(true);
+
+    LinearLayout content = new LinearLayout(this);
+    content.setOrientation(LinearLayout.VERTICAL);
+    content.setPadding(20, 18, 20, 30);
+    applyDirection(content);
+
+    // HEADER
+
+    LinearLayout header = new LinearLayout(this);
+    header.setOrientation(LinearLayout.HORIZONTAL);
+    header.setGravity(Gravity.CENTER_VERTICAL);
+    applyDirection(header);
+
+    TextView brand = new TextView(this);
+    brand.setText("⚔️ EXAMIFY AI");
+    brand.setTextSize(21);
+    brand.setTextColor(textColor);
+    brand.setTypeface(null, Typeface.BOLD);
+
+    header.addView(
+            brand,
+            new LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1
+            )
+    );
+
+    TextView menuButton = new TextView(this);
+    menuButton.setText("☰");
+    menuButton.setTextSize(27);
+    menuButton.setTextColor(textColor);
+    menuButton.setGravity(Gravity.CENTER);
+    menuButton.setPadding(12, 5, 12, 5);
+    menuButton.setOnClickListener(v -> showSidebar());
+
+    header.addView(menuButton);
+    content.addView(header);
+
+    // DASHBOARD PAGE
+
+    if (selectedPage == 0) {
 
         TextView welcome = new TextView(this);
         welcome.setText(tr("Welcome Back!"));
@@ -796,13 +852,17 @@ if (!currentUserId.isEmpty()) {
 
         content.addView(description);
 
-        // PLAYER RANK CARD
-
         addDashboard(content);
+    }
 
-        // QUIZ SECTION
+    // CREATE QUIZ PAGE
 
-        addSectionTitle(content, tr("📚 Create Your Quiz"));
+    else if (selectedPage == 1) {
+
+        addSectionTitle(
+                content,
+                tr("⚔️ Create Your Quiz")
+        );
 
         addActionCard(
                 content,
@@ -815,10 +875,16 @@ if (!currentUserId.isEmpty()) {
                 tr("✍️ Quiz from Text"),
                 tr("Enter your text and create questions.")
         );
+    }
 
-        // LEARNING SECTION
+    // YOUR LEARNING PAGE
 
-        addSectionTitle(content, tr("📊 Your Learning"));
+    else if (selectedPage == 2) {
+
+        addSectionTitle(
+                content,
+                tr("📚 Your Learning")
+        );
 
         addActionCard(
                 content,
@@ -831,23 +897,120 @@ if (!currentUserId.isEmpty()) {
                 tr("📜 Quiz History"),
                 tr("Review your previous quizzes.")
         );
-
-        // FOOTER
-
-        TextView footer = new TextView(this);
-        footer.setText("EXAMIFY AI  •  LEARN. CHALLENGE. LEVEL UP.");
-        footer.setTextColor(secondaryTextColor);
-        footer.setTextSize(10);
-        footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, 28, 0, 10);
-
-        content.addView(footer);
-
-        scrollView.addView(content);
-        root.addView(scrollView);
-
-        setContentView(root);
     }
+
+    scrollView.addView(content);
+
+    pageContainer.addView(
+            scrollView,
+            new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.MATCH_PARENT
+            )
+    );
+
+    updateBottomNavigation();
+}
+
+
+// ================= FLOATING BOTTOM NAVIGATION =================
+
+private void updateBottomNavigation() {
+
+    if (bottomNavigation == null) return;
+
+    bottomNavigation.removeAllViews();
+
+    addNavigationItem(
+            "🏠",
+            tr("Dashboard"),
+            0
+    );
+
+    addNavigationItem(
+            "⚔️",
+            tr("Create Quiz"),
+            1
+    );
+
+    addNavigationItem(
+            "📚",
+            tr("Your Learning"),
+            2
+    );
+}
+
+
+// ================= NAVIGATION ITEM =================
+
+private void addNavigationItem(
+        String icon,
+        String title,
+        int page
+) {
+
+    LinearLayout item = new LinearLayout(this);
+    item.setOrientation(LinearLayout.VERTICAL);
+    item.setGravity(Gravity.CENTER);
+    item.setPadding(4, 8, 4, 8);
+
+    if (selectedPage == page) {
+
+        GradientDrawable activeBackground =
+                new GradientDrawable();
+
+        activeBackground.setColor(
+                darkMode
+                        ? Color.rgb(55, 65, 100)
+                        : Color.rgb(238, 240, 255)
+        );
+
+        activeBackground.setCornerRadius(20);
+
+        item.setBackground(activeBackground);
+    }
+
+    TextView iconView = new TextView(this);
+    iconView.setText(icon);
+    iconView.setTextSize(20);
+    iconView.setGravity(Gravity.CENTER);
+
+    TextView titleView = new TextView(this);
+    titleView.setText(title);
+    titleView.setTextSize(10);
+    titleView.setGravity(Gravity.CENTER);
+    titleView.setTypeface(
+            null,
+            selectedPage == page
+                    ? Typeface.BOLD
+                    : Typeface.NORMAL
+    );
+
+    titleView.setTextColor(
+            selectedPage == page
+                    ? Color.rgb(99, 102, 241)
+                    : secondaryTextColor
+    );
+
+    item.addView(iconView);
+    item.addView(titleView);
+
+    item.setOnClickListener(v -> {
+
+        selectedPage = page;
+
+        renderSelectedPage();
+    });
+
+    bottomNavigation.addView(
+            item,
+            new LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1
+            )
+    );
+}
 
     // ================= PLAYER DASHBOARD =================
 
