@@ -1437,6 +1437,7 @@ activeBackground.setStroke(
         card.setPadding(22, 22, 22, 22);
         card.setClickable(true);
         card.setFocusable(true);
+        card.setContentDescription(title + ". " + subtitle);
 
         applyDirection(card);
 
@@ -1455,12 +1456,15 @@ activeBackground.setStroke(
         card.setElevation(5);
         card.setClipToOutline(true);
 
-                card.setForeground(
-                new android.graphics.drawable.RippleDrawable(
-                        android.content.res.ColorStateList.valueOf(Color.argb(35, 79, 70, 229)),
-                        null, null
-                )
-        );
+card.setForeground(
+        new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(
+                        Color.argb(45, 79, 70, 229)
+                ),
+                null,
+                null
+        )
+);
         TextView heading = new TextView(this);
         heading.setText(title);
         heading.setTextSize(18);
