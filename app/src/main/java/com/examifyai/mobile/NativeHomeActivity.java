@@ -985,12 +985,19 @@ private void addNavigationItem(
                 new GradientDrawable();
 
         activeBackground.setColor(
-                darkMode
-                        ? Color.rgb(55, 65, 100)
-                        : Color.rgb(238, 240, 255)
-        );
+        darkMode
+                ? Color.rgb(49, 46, 129)
+                : Color.rgb(238, 240, 255)
+);
 
-        activeBackground.setCornerRadius(20);
+activeBackground.setCornerRadius(18);
+
+activeBackground.setStroke(
+        1,
+        darkMode
+                ? Color.rgb(99, 102, 241)
+                : Color.rgb(199, 210, 254)
+);
 
         item.setBackground(activeBackground);
     }
