@@ -153,16 +153,19 @@ public class NativeHomeActivity extends Activity {
         );
     }
 
-    private void addXP(int points) {
+   private void addXP(int points) {
 
-        int currentXP = getTotalXP();
+    int currentXP = getTotalXP();
+    int newXP = currentXP + points;
 
-        getSharedPreferences(
-                XP_PREFS, MODE_PRIVATE
-        ).edit()
-                .putInt(XP_KEY, currentXP + points)
-                .apply();
-    }
+    getSharedPreferences(
+            XP_PREFS, MODE_PRIVATE
+    ).edit()
+            .putInt(XP_KEY, newXP)
+            .apply();
+
+    saveXPToSupabase(newXP);
+   }
 
     private String getRankName() {
 
