@@ -1898,7 +1898,7 @@ card.setForeground(
                         : "Number of Questions"
         );
 
-        countLabel.setTextColor(textColor);
+        countLabel.setTextColor(Color.rgb(30, 41, 59));
         countLabel.setTextSize(16);
         countLabel.setTypeface(null, Typeface.BOLD);
 
@@ -1913,7 +1913,7 @@ card.setForeground(
 
             RadioButton button = new RadioButton(this);
             button.setText(String.valueOf(count));
-            button.setTextColor(textColor);
+            button.setTextColor(Color.rgb(30, 41, 59));
             button.setId(count);
 
             countGroup.addView(button);
@@ -1932,7 +1932,7 @@ card.setForeground(
                         : "Difficulty"
         );
 
-        difficultyLabel.setTextColor(textColor);
+        difficultyLabel.setTextColor(Color.rgb(30, 41, 59));
         difficultyLabel.setTextSize(16);
         difficultyLabel.setTypeface(null, Typeface.BOLD);
         difficultyLabel.setPadding(0, 20, 0, 8);
@@ -1963,7 +1963,7 @@ card.setForeground(
             );
 
             button.setTag(difficulty);
-            button.setTextColor(textColor);
+            button.setTextColor(Color.rgb(30, 41, 59));
 
             difficultyGroup.addView(button);
 
