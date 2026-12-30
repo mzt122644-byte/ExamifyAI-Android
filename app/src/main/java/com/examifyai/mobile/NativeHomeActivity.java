@@ -532,8 +532,87 @@ public class NativeHomeActivity extends Activity {
                 JSONObject user =
                         new JSONObject(responseText);
 
-                currentUserId =
-                        user.optString("id", "");
+           currentUserId =
+        user.optString("id", "");
+
+if (!currentUserId.isEmpty()) {
+    loadXPFromSupabase();
+}
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    });
+    }
+    private void loadXPFromSupabase() {
+
+    String token = getAccessToken();
+
+    if (token.isEmpty() || currentUserId.isEmpty()) {
+        return;
+    }
+
+    Request request = new Request.Builder()
+            .url(PROFILES_URL + "?id=eq." + currentUserId
+                    + "&select=total_xp")
+            .addHeader("apikey", SUPABASE_KEY)
+            .addHeader("Authorization", "Bearer " + token)
+            .get()
+            .build();
+
+    client.newCall(request).enqueue(new Callback() {
+
+        @Override
+        public void onFailure(Call call, IOException e) {
+            e.printStackTrace();
+        }
+
+        @Override
+        public void onResponse(Call call, Response response)
+                throws IOException {
+
+            String result = response.body() != null
+                    ? response.body().string()
+                    : "";
+
+            boolean success = response.isSuccessful();
+            response.close();
+
+            if (!success) {
+                return;
+            }
+
+            try {
+                JSONArray profiles = new JSONArray(result);
+
+                if (profiles.length() == 0) {
+                    return;
+                }
+
+                int serverXP = profiles
+                        .getJSONObject(0)
+                        .optInt("total_xp", 0);
+
+                int localXP = getTotalXP();
+
+                int finalXP = Math.max(serverXP, localXP);
+
+                getSharedPreferences(
+                        XP_PREFS, MODE_PRIVATE
+                ).edit()
+                        .putInt(XP_KEY, finalXP)
+                        .apply();
+
+                if (localXP > serverXP) {
+                    saveXPToSupabase(finalXP);
+                }
+
+                runOnUiThread(() -> {
+                    if (!isFinishing()) {
+                        buildHomeScreen();
+                    }
+                });
 
             } catch (Exception e) {
                 e.printStackTrace();
