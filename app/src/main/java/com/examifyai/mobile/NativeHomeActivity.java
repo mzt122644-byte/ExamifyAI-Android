@@ -24,6 +24,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ProgressBar;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -48,16 +49,49 @@ import okhttp3.Response;
 
 public class NativeHomeActivity extends Activity {
 
-    private int backgroundColor = Color.rgb(15, 23, 42);
-    private int cardColor = Color.rgb(30, 41, 59);
-    private int textColor = Color.WHITE;
+    // ================= DESIGN SYSTEM =================
+
+    private static final int COLOR_INDIGO =
+            Color.rgb(79, 70, 229);
+
+    private static final int COLOR_NAVY =
+            Color.rgb(24, 35, 62);
+
+    private static final int COLOR_GOLD =
+            Color.rgb(234, 179, 8);
+
+    private static final int COLOR_SUCCESS =
+            Color.rgb(22, 163, 74);
+
+    private static final int COLOR_LIGHT_BG =
+            Color.rgb(245, 247, 252);
+
+    private static final int COLOR_LIGHT_CARD =
+            Color.WHITE;
+
+    private static final int COLOR_DARK_BG =
+            Color.rgb(15, 23, 42);
+
+    private static final int COLOR_DARK_CARD =
+            Color.rgb(30, 41, 59);
+
+    private int backgroundColor;
+    private int cardColor;
+    private int textColor;
+    private int secondaryTextColor;
+
+    private boolean darkMode = false;
+    private boolean arabicMode = true;
+
     private String currentUserId = "";
 
-    private boolean darkMode = true;
-    private boolean arabicMode = false;
+    // ================= APP SETTINGS =================
 
-    private static final String SETTINGS_PREFS = "ExamifySettings";
-    private static final String SESSION_PREFS = "ExamifySession";
+    private static final String SETTINGS_PREFS =
+            "ExamifySettings";
+
+    private static final String SESSION_PREFS =
+            "ExamifySession";
 
     private static final String SUPABASE_URL =
             "https://kecfjawuemctzqvwpakk.supabase.co";
@@ -76,199 +110,376 @@ public class NativeHomeActivity extends Activity {
 
     private static final int PDF_REQUEST = 100;
 
-    private static final String HISTORY_PREFS = "ExamifyQuizHistory";
-    private static final String HISTORY_KEY = "saved_quizzes";
-    private static final String XP_PREFS = "ExamifyXP";
-    private static final String XP_KEY = "total_xp";
+    private static final String HISTORY_PREFS =
+            "ExamifyQuizHistory";
+
+    private static final String HISTORY_KEY =
+            "saved_quizzes";
+
+    private static final String XP_PREFS =
+            "ExamifyXP";
+
+    private static final String XP_KEY =
+            "total_xp";
 
     private static final MediaType JSON_MEDIA_TYPE =
             MediaType.parse("application/json; charset=utf-8");
 
-    private final OkHttpClient client = new OkHttpClient();
+    private final OkHttpClient client =
+            new OkHttpClient();
+
+    // ================= QUIZ VARIABLES =================
 
     private JSONArray currentQuestions;
+
     private String[] selectedAnswers;
+
     private int currentQuestionIndex = 0;
+
+    // ================= XP AND RANK SYSTEM =================
+
     private int getTotalXP() {
-    return getSharedPreferences(XP_PREFS, MODE_PRIVATE)
-            .getInt(XP_KEY, 0);
+
+        return getSharedPreferences(
+                XP_PREFS, MODE_PRIVATE
+        ).getInt(XP_KEY, 0);
     }
+
     private int getPlayerLevel() {
-    return Math.min(10, (getTotalXP() / 100) + 1);
+
+        return Math.min(
+                10,
+                (getTotalXP() / 100) + 1
+        );
     }
+
     private void addXP(int points) {
-    int currentXP = getTotalXP();
 
-    getSharedPreferences(XP_PREFS, MODE_PRIVATE)
-            .edit()
-            .putInt(XP_KEY, currentXP + points)
-            .apply();
+        int currentXP = getTotalXP();
+
+        getSharedPreferences(
+                XP_PREFS, MODE_PRIVATE
+        ).edit()
+                .putInt(XP_KEY, currentXP + points)
+                .apply();
     }
+
     private String getRankName() {
-    int xp = getTotalXP();
 
-    if (xp < 100) return "Rookie";
-    if (xp < 200) return "Bronze Warrior";
-    if (xp < 300) return "Silver Warrior";
-    if (xp < 400) return "Gold Warrior";
-    if (xp < 500) return "Platinum Knight";
-    if (xp < 600) return "Diamond Knight";
-    if (xp < 700) return "Master";
-    if (xp < 800) return "Grandmaster";
-    if (xp < 900) return "Legendary Hero";
+        int xp = getTotalXP();
 
-    return "Mythic Legend";
+        if (xp < 100) return "Rookie";
+        if (xp < 200) return "Bronze Warrior";
+        if (xp < 300) return "Silver Warrior";
+        if (xp < 400) return "Gold Warrior";
+        if (xp < 500) return "Platinum Knight";
+        if (xp < 600) return "Diamond Knight";
+        if (xp < 700) return "Master";
+        if (xp < 800) return "Grandmaster";
+        if (xp < 900) return "Legendary Hero";
+
+        return "Mythic Legend";
     }
 
     private int getRankAvatarResource() {
-    int xp = getTotalXP();
 
-    if (xp < 100) return R.drawable.rank_rookie;
-    if (xp < 200) return R.drawable.rank_bronze;
-    if (xp < 300) return R.drawable.rank_silver;
-    if (xp < 400) return R.drawable.rank_gold;
-    if (xp < 500) return R.drawable.rank_platinum;
-    if (xp < 600) return R.drawable.rank_diamond;
-    if (xp < 700) return R.drawable.rank_master;
-    if (xp < 800) return R.drawable.rank_grandmaster;
-    if (xp < 900) return R.drawable.rank_legendary;
+        int xp = getTotalXP();
 
-    return R.drawable.rank_mythic;
+        if (xp < 100) return R.drawable.rank_rookie;
+        if (xp < 200) return R.drawable.rank_bronze;
+        if (xp < 300) return R.drawable.rank_silver;
+        if (xp < 400) return R.drawable.rank_gold;
+        if (xp < 500) return R.drawable.rank_platinum;
+        if (xp < 600) return R.drawable.rank_diamond;
+        if (xp < 700) return R.drawable.rank_master;
+        if (xp < 800) return R.drawable.rank_grandmaster;
+        if (xp < 900) return R.drawable.rank_legendary;
+
+        return R.drawable.rank_mythic;
     }
+
+    // ================= TRANSLATIONS =================
+
     private String tr(String text) {
-    boolean isArabic = getSharedPreferences(
-            SETTINGS_PREFS, MODE_PRIVATE
-    ).getBoolean("arabic_mode", false);
 
-    if (!isArabic) return text;
+        boolean isArabic = getSharedPreferences(
+                SETTINGS_PREFS, MODE_PRIVATE
+        ).getBoolean("arabic_mode", true);
 
-    switch (text) {
+        if (!isArabic) return text;
 
-        case "Great Job!": return "أحسنتِ!";
-        case "You answered all questions correctly!":
-            return "أجبتِ عن جميع الأسئلة بشكل صحيح!";
-        case "OK": return "حسناً";
-        case "Correct answer:": return "الإجابة الصحيحة:";
-        case "Correct answer: ": return "الإجابة الصحيحة: ";
-        case "Not available": return "غير متاحة";
-        case "Review Mistakes": return "مراجعة الأخطاء";
-        case "Review mistakes": return "مراجعة الأخطاء";
-        case "Review answers": return "مراجعة الإجابات";
-        case "Close": return "إغلاق";
-        case "Finish Quiz": return "إنهاء الاختبار";
-        case "Your Score": return "نتيجتك";
-        case "Quiz History": return "سجل الاختبارات";
-        case "Profile": return "الملف الشخصي";
-        case "Settings": return "الإعدادات";
-        case "Home": return "الرئيسية";
-        case "Language": return "اللغة";
-        case "Arabic": return "العربية";
-        case "English": return "الإنجليزية";
+        switch (text) {
 
-        case "Turn Learning into Testing.":
-            return "حوّل التعلم إلى اختبار.";
-        case "Preparing your learning space...":
-            return "جارٍ تجهيز مساحة التعلم...";
-        case "Welcome Back!": return "أهلاً بعودتك!";
-        case "Ready to test your knowledge?":
-            return "هل أنت مستعد لاختبار معرفتك؟";
+            case "Great Job!":
+                return "أحسنت!";
 
-        case "📚 Create Your Quiz": return "📚 أنشئ اختبارك";
-        case "📄 Quiz from PDF": return "📄 اختبار من PDF";
-        case "Upload a PDF and generate an AI quiz.":
-            return "ارفع ملف PDF وأنشئ اختباراً بالذكاء الاصطناعي.";
-        case "✍️ Quiz from Text": return "✍️ اختبار من نص";
-        case "Enter your text and create questions.":
-            return "أدخل النص وأنشئ الأسئلة.";
-        case "📊 Your Learning": return "📊 تعلمك";
-        case "📈 My Results": return "📈 نتائجي";
-        case "Track your quiz scores and progress.":
-            return "تابع درجات اختباراتك وتقدمك.";
-        case "📜 Quiz History": return "📜 سجل الاختبارات";
-        case "Review your previous quizzes.":
-            return "راجع اختباراتك السابقة.";
-        case "👤 Account": return "👤 الحساب";
-        case "Manage your personal information.":
-            return "إدارة معلوماتك الشخصية.";
-        case "⚙️ App Settings": return "⚙️ إعدادات التطبيق";
-        case "🌙 Theme": return "🌙 المظهر";
-        case "Switch between dark and light mode.":
-            return "التبديل بين الوضع الداكن والفاتح.";
-        case "🌐 Language": return "🌐 اللغة";
-        case "Switch between Arabic and English":
-            return "التبديل بين العربية والإنجليزية.";
-        case "Examify AI • Learn Smarter":
-            return "Examify AI • تعلمي بذكاء";
-        case "✨ Learning Dashboard":
-            return "✨ لوحة التعلم";
+            case "You answered all questions correctly!":
+                return "أجبت عن جميع الأسئلة بشكل صحيح!";
 
-        case "No activity yet": return "لا يوجد نشاط حتى الآن";
-        case "Quizzes": return "الاختبارات";
-        case "Accuracy": return "الدقة";
-        case "Best score": return "أفضل نتيجة";
-        case "Latest activity: ": return "آخر نشاط: ";
+            case "OK":
+                return "حسناً";
 
-        case "Reading PDF...": return "جارٍ قراءة ملف PDF...";
-        case "Could not read PDF text":
-            return "تعذرت قراءة نص ملف PDF";
-        case "This PDF may be scanned or contain no selectable text. Please try another PDF.":
-            return "قد يكون الملف ممسوحاً ضوئياً أو لا يحتوي على نص قابل للتحديد. جرّبي ملفاً آخر.";
-        case "PDF text extracted. Creating your quiz...":
-            return "تم استخراج النص. جارٍ إنشاء الاختبار...";
-        case "PDF reading failed": return "فشلت قراءة ملف PDF";
-        case "Could not extract text from this PDF: ":
-            return "تعذر استخراج النص من هذا الملف: ";
+            case "Correct answer:":
+            case "Correct answer: ":
+                return "الإجابة الصحيحة: ";
 
-        case "Enter your study text here...":
-            return "أدخلي نصك الدراسي هنا...";
-        case "Create Quiz from Text":
-            return "إنشاء اختبار من النص";
-        case "Generate Quiz": return "إنشاء الاختبار";
-        case "Please enter at least 80 characters.":
-            return "يرجى إدخال 80 حرفاً على الأقل.";
-        case "Cancel": return "إلغاء";
-        case "Generating your quiz...":
-            return "جارٍ إنشاء الاختبار...";
-        case "Connection failed: ": return "فشل الاتصال: ";
-        case "No questions available.":
-            return "لا توجد أسئلة متاحة.";
-        case "Question": return "السؤال";
-        case "Next Question": return "السؤال التالي";
-        case "Please select an answer.":
-            return "يرجى اختيار إجابة.";
-        case "Quiz Completed!": return "اكتمل الاختبار!";
-        case "Your score: ": return "نتيجتك: ";
-        case "Finish": return "إنهاء";
+            case "Not available":
+                return "غير متاحة";
 
-        case "No quizzes yet.": return "لا توجد اختبارات بعد.";
-        case "Quiz": return "اختبار";
-        case "Quiz Details": return "تفاصيل الاختبار";
-        case "No review data available.":
-            return "لا توجد بيانات للمراجعة.";
-        case "Score": return "النتيجة";
-        case "Quiz Review": return "مراجعة الاختبار";
+            case "Review Mistakes":
+            case "Review mistakes":
+                return "مراجعة الأخطاء";
 
-        case "Please sign in first.":
-            return "يرجى تسجيل الدخول أولاً.";
-        case "Full Name": return "الاسم الكامل";
-        case "About Me": return "نبذة عني";
-        case "Email Address": return "البريد الإلكتروني";
-        case "Personal Information": return "المعلومات الشخصية";
-        case "Account Information": return "معلومات الحساب";
-        case "Created at: ": return "تاريخ الإنشاء: ";
-        case "Updated at: ": return "تاريخ التحديث: ";
-        case "My Profile": return "ملفي الشخصي";
-        case "Save Changes": return "حفظ التغييرات";
-        case "Profile updated successfully":
-            return "تم تحديث الملف الشخصي بنجاح";
-        case "Profile Error": return "خطأ في الملف الشخصي";
-        case "Unknown error": return "خطأ غير معروف";
+            case "Review answers":
+                return "مراجعة الإجابات";
 
+            case "Close":
+                return "إغلاق";
 
-        default: return text;
+            case "Finish Quiz":
+                return "إنهاء الاختبار";
+
+            case "Your Score":
+                return "نتيجتك";
+
+            case "Quiz History":
+                return "سجل الاختبارات";
+
+            case "Profile":
+            case "My Profile":
+                return "الملف الشخصي";
+
+            case "Settings":
+                return "الإعدادات";
+
+            case "Home":
+                return "الرئيسية";
+
+            case "Language":
+                return "اللغة";
+
+            case "Arabic":
+                return "العربية";
+
+            case "English":
+                return "الإنجليزية";
+
+            case "Turn Learning into Testing.":
+                return "تعلم. تحدَّ نفسك. ارتقِ بمستواك.";
+
+            case "Preparing your learning space...":
+                return "جارٍ تجهيز مساحة التعلم...";
+
+            case "Welcome Back!":
+                return "أهلاً بعودتك!";
+
+            case "Ready to test your knowledge?":
+                return "هل أنت مستعد لاختبار معرفتك؟";
+
+            case "📚 Create Your Quiz":
+                return "📚 أنشئ اختبارك";
+
+            case "📄 Quiz from PDF":
+                return "📄 اختبار من PDF";
+
+            case "Upload a PDF and generate an AI quiz.":
+                return "ارفع ملف PDF وأنشئ اختباراً بالذكاء الاصطناعي.";
+
+            case "✍️ Quiz from Text":
+                return "✍️ اختبار من نص";
+
+            case "Enter your text and create questions.":
+                return "أدخل النص وأنشئ الأسئلة.";
+
+            case "📊 Your Learning":
+                return "📊 إنجازاتك التعليمية";
+
+            case "📈 My Results":
+                return "📈 نتائجي";
+
+            case "Track your quiz scores and progress.":
+                return "تابع درجات اختباراتك وتقدمك.";
+
+            case "📜 Quiz History":
+                return "📜 سجل الاختبارات";
+
+            case "Review your previous quizzes.":
+                return "راجع اختباراتك السابقة.";
+
+            case "👤 Account":
+                return "👤 الحساب";
+
+            case "Manage your personal information.":
+                return "إدارة معلوماتك الشخصية.";
+
+            case "⚙️ App Settings":
+                return "⚙️ إعدادات التطبيق";
+
+            case "🌙 Theme":
+                return "🌙 المظهر";
+
+            case "Switch between dark and light mode.":
+                return "التبديل بين الوضع الداكن والفاتح.";
+
+            case "🌐 Language":
+                return "🌐 اللغة";
+
+            case "Switch between Arabic and English":
+                return "التبديل بين العربية والإنجليزية.";
+
+            case "Examify AI • Learn Smarter":
+                return "EXAMIFY AI • تعلم بذكاء";
+
+            case "✨ Learning Dashboard":
+                return "✨ لوحة المغامرة التعليمية";
+
+            case "No activity yet":
+                return "لا يوجد نشاط حتى الآن";
+
+            case "Quizzes":
+                return "الاختبارات";
+
+            case "Accuracy":
+                return "الدقة";
+
+            case "Best score":
+                return "أفضل نتيجة";
+
+            case "Latest activity: ":
+                return "آخر نشاط: ";
+
+            case "Reading PDF...":
+                return "جارٍ قراءة ملف PDF...";
+
+            case "Could not read PDF text":
+                return "تعذرت قراءة نص ملف PDF";
+
+            case "This PDF may be scanned or contain no selectable text. Please try another PDF.":
+                return "قد يكون الملف ممسوحاً ضوئياً أو لا يحتوي على نص قابل للتحديد. جرّب ملفاً آخر.";
+
+            case "PDF text extracted. Creating your quiz...":
+                return "تم استخراج النص. جارٍ إنشاء الاختبار...";
+
+            case "PDF reading failed":
+                return "فشلت قراءة ملف PDF";
+
+            case "Could not extract text from this PDF: ":
+                return "تعذر استخراج النص من هذا الملف: ";
+
+            case "Enter your study text here...":
+                return "أدخل نصك الدراسي هنا...";
+
+            case "Create Quiz from Text":
+                return "إنشاء اختبار من النص";
+
+            case "Generate Quiz":
+                return "إنشاء الاختبار";
+
+            case "Please enter at least 80 characters.":
+                return "يرجى إدخال 80 حرفاً على الأقل.";
+
+            case "Cancel":
+                return "إلغاء";
+
+            case "Generating your quiz...":
+                return "جارٍ إنشاء الاختبار...";
+
+            case "Connection failed: ":
+                return "فشل الاتصال: ";
+
+            case "No questions available.":
+                return "لا توجد أسئلة متاحة.";
+
+            case "Question":
+                return "السؤال";
+
+            case "Next Question":
+                return "السؤال التالي";
+
+            case "Please select an answer.":
+                return "يرجى اختيار إجابة.";
+
+            case "Quiz Completed!":
+                return "اكتمل الاختبار!";
+
+            case "Your score: ":
+                return "نتيجتك: ";
+
+            case "Finish":
+                return "إنهاء";
+
+            case "No quizzes yet.":
+                return "لا توجد اختبارات بعد.";
+
+            case "Quiz":
+                return "اختبار";
+
+            case "Quiz Details":
+                return "تفاصيل الاختبار";
+
+            case "No review data available.":
+                return "لا توجد بيانات للمراجعة.";
+
+            case "Score":
+                return "النتيجة";
+
+            case "Quiz Review":
+                return "مراجعة الاختبار";
+
+            case "Please sign in first.":
+                return "يرجى تسجيل الدخول أولاً.";
+
+            case "Full Name":
+                return "الاسم الكامل";
+
+            case "About Me":
+                return "نبذة عني";
+
+            case "Email Address":
+                return "البريد الإلكتروني";
+
+            case "Personal Information":
+                return "المعلومات الشخصية";
+
+            case "Account Information":
+                return "معلومات الحساب";
+
+            case "Created at: ":
+                return "تاريخ الإنشاء: ";
+
+            case "Updated at: ":
+                return "تاريخ التحديث: ";
+
+            case "Save Changes":
+                return "حفظ التغييرات";
+
+            case "Profile updated successfully":
+                return "تم تحديث الملف الشخصي بنجاح";
+
+            case "Profile Error":
+                return "خطأ في الملف الشخصي";
+
+            case "Unknown error":
+                return "خطأ غير معروف";
+
+            case "XP remaining for next rank":
+                return "XP المتبقية للرتبة التالية";
+
+            case "Your Smart Learning Companion":
+                return "رفيقك الذكي للتعلم والتحدي";
+
+            case "Light Mode":
+                return "الوضع الفاتح";
+
+            case "Dark Mode":
+                return "الوضع الداكن";
+
+            default:
+                return text;
+        }
     }
-}
-    // ---------------- SPLASH SCREEN ----------------
+
+    // ================= ACTIVITY START =================
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -278,21 +489,23 @@ public class NativeHomeActivity extends Activity {
         showSplashScreen();
     }
 
+    // ================= SPLASH SCREEN =================
+
     private void showSplashScreen() {
 
         LinearLayout splash = new LinearLayout(this);
         splash.setOrientation(LinearLayout.VERTICAL);
         splash.setGravity(Gravity.CENTER);
-        splash.setBackgroundColor(backgroundColor);
+        splash.setBackgroundColor(COLOR_NAVY);
 
         TextView logo = new TextView(this);
-        logo.setText("🎓");
+        logo.setText("⚔️");
         logo.setTextSize(65);
         logo.setGravity(Gravity.CENTER);
 
         TextView title = new TextView(this);
-        title.setText("Examify AI");
-        title.setTextSize(32);
+        title.setText("EXAMIFY AI");
+        title.setTextSize(31);
         title.setTextColor(Color.WHITE);
         title.setTypeface(null, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
@@ -300,14 +513,14 @@ public class NativeHomeActivity extends Activity {
 
         TextView slogan = new TextView(this);
         slogan.setText(tr("Turn Learning into Testing."));
-        slogan.setTextSize(16);
-        slogan.setTextColor(Color.LTGRAY);
+        slogan.setTextSize(15);
+        slogan.setTextColor(Color.rgb(203, 213, 225));
         slogan.setGravity(Gravity.CENTER);
 
         TextView loading = new TextView(this);
         loading.setText(tr("Preparing your learning space..."));
         loading.setTextSize(13);
-        loading.setTextColor(Color.rgb(0, 212, 255));
+        loading.setTextColor(COLOR_GOLD);
         loading.setGravity(Gravity.CENTER);
         loading.setPadding(0, 35, 0, 0);
 
@@ -319,91 +532,128 @@ public class NativeHomeActivity extends Activity {
         setContentView(splash);
 
         new Handler(Looper.getMainLooper()).postDelayed(
-                this::buildHomeScreen, 1600
+                this::buildHomeScreen,
+                1200
         );
     }
 
-    // ---------------- HOME SCREEN ----------------
+    // ================= HOME DASHBOARD =================
 
     private void buildHomeScreen() {
 
+        updateThemeColors();
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        applyDirection(root);
         root.setBackgroundColor(backgroundColor);
+        applyDirection(root);
 
         ScrollView scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(20, 18, 20, 28);
         applyDirection(content);
-        content.setPadding(22, 35, 22, 30);
+
+        // HEADER
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        applyDirection(header);
+
+        TextView brand = new TextView(this);
+        brand.setText("⚔️ EXAMIFY AI");
+        brand.setTextSize(21);
+        brand.setTextColor(textColor);
+        brand.setTypeface(null, Typeface.BOLD);
+
+        header.addView(brand,
+                new LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1
+                ));
+
         TextView menuButton = new TextView(this);
         menuButton.setText("☰");
-        menuButton.setTextSize(30);
+        menuButton.setTextSize(27);
         menuButton.setTextColor(textColor);
-        menuButton.setGravity(Gravity.END);
-        menuButton.setPadding(0, 0, 5, 20);
+        menuButton.setGravity(Gravity.CENTER);
+        menuButton.setPadding(12, 5, 12, 5);
         menuButton.setOnClickListener(v -> showSidebar());
-        content.addView(menuButton);
-        TextView logo = new TextView(this);
-        logo.setText("🎓 Examify AI");
-        logo.setTextSize(27);
-        logo.setTextColor(textColor);
-        logo.setTypeface(null, Typeface.BOLD);
-        content.addView(logo);
 
-        TextView slogan = new TextView(this);
-        slogan.setText(tr("Turn Learning into Testing."));
-        slogan.setTextSize(14);
-        slogan.setTextColor(darkMode ? Color.LTGRAY : Color.DKGRAY);
-        slogan.setPadding(0, 5, 0, 25);
-        content.addView(slogan);
+        header.addView(menuButton);
+
+        content.addView(header);
+
+        // WELCOME SECTION
 
         TextView welcome = new TextView(this);
         welcome.setText(tr("Welcome Back!"));
-        welcome.setTextSize(25);
+        welcome.setTextSize(27);
         welcome.setTextColor(textColor);
         welcome.setTypeface(null, Typeface.BOLD);
+        welcome.setPadding(0, 28, 0, 5);
+        applyDirection(welcome);
+
         content.addView(welcome);
 
         TextView description = new TextView(this);
         description.setText(tr("Ready to test your knowledge?"));
-        description.setTextSize(15);
-        description.setTextColor(darkMode ? Color.LTGRAY : Color.DKGRAY);
-        description.setPadding(0, 8, 0, 20);
+        description.setTextSize(14);
+        description.setTextColor(secondaryTextColor);
+        description.setPadding(0, 0, 0, 20);
+        applyDirection(description);
+
         content.addView(description);
 
-        // NEW LEARNING DASHBOARD
+        // PLAYER RANK CARD
+
         addDashboard(content);
+
+        // QUIZ SECTION
 
         addSectionTitle(content, tr("📚 Create Your Quiz"));
 
-        addActionCard(content,
+        addActionCard(
+                content,
                 tr("📄 Quiz from PDF"),
-                tr("Upload a PDF and generate an AI quiz."));
+                tr("Upload a PDF and generate an AI quiz.")
+        );
 
-        addActionCard(content,
+        addActionCard(
+                content,
                 tr("✍️ Quiz from Text"),
-                tr("Enter your text and create questions."));
+                tr("Enter your text and create questions.")
+        );
+
+        // LEARNING SECTION
 
         addSectionTitle(content, tr("📊 Your Learning"));
 
-        addActionCard(content,
+        addActionCard(
+                content,
                 tr("📈 My Results"),
-                tr("Track your quiz scores and progress."));
+                tr("Track your quiz scores and progress.")
+        );
 
-        addActionCard(content,
+        addActionCard(
+                content,
                 tr("📜 Quiz History"),
-                tr("Review your previous quizzes."));
+                tr("Review your previous quizzes.")
+        );
 
+        // FOOTER
 
         TextView footer = new TextView(this);
-        footer.setText(tr("Examify AI • Learn Smarter"));
-        footer.setTextColor(Color.GRAY);
-        footer.setTextSize(12);
+        footer.setText("EXAMIFY AI  •  LEARN. CHALLENGE. LEVEL UP.");
+        footer.setTextColor(secondaryTextColor);
+        footer.setTextSize(10);
         footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, 30, 0, 10);
+        footer.setPadding(0, 28, 0, 10);
+
         content.addView(footer);
 
         scrollView.addView(content);
@@ -412,78 +662,158 @@ public class NativeHomeActivity extends Activity {
         setContentView(root);
     }
 
-    // ---------------- LEARNING DASHBOARD ----------------
+    // ================= PLAYER DASHBOARD =================
 
     private void addDashboard(LinearLayout layout) {
 
-        addSectionTitle(layout, tr("✨ Learning Dashboard"));
+        addSectionTitle(
+                layout,
+                tr("✨ Learning Dashboard")
+        );
+
+        // RANK CARD
+
         LinearLayout rankCard = new LinearLayout(this);
-rankCard.setOrientation(LinearLayout.VERTICAL);
-rankCard.setGravity(Gravity.CENTER);
-rankCard.setPadding(20, 20, 20, 20);
-rankCard.setBackgroundColor(cardColor);
+        rankCard.setOrientation(LinearLayout.VERTICAL);
+        rankCard.setGravity(Gravity.CENTER);
+        rankCard.setPadding(20, 22, 20, 22);
 
-ImageView rankAvatar = new ImageView(this);
-rankAvatar.setImageResource(getRankAvatarResource());
-rankAvatar.setLayoutParams(new LinearLayout.LayoutParams(
-        110, 110
-));
-rankAvatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-rankAvatar.setAdjustViewBounds(true);
+        GradientDrawable rankBackground =
+                new GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        new int[]{
+                                COLOR_NAVY,
+                                Color.rgb(37, 52, 91),
+                                Color.rgb(49, 46, 129)
+                        }
+                );
 
-TextView rankTitle = new TextView(this);
-rankTitle.setText(getRankName());
-rankTitle.setTextSize(20);
-rankTitle.setTextColor(textColor);
-rankTitle.setTypeface(null, Typeface.BOLD);
+        rankBackground.setCornerRadius(25);
+        rankCard.setBackground(rankBackground);
+        rankCard.setElevation(5);
 
-TextView xpText = new TextView(this);
-xpText.setText("⭐ " + getTotalXP() + " XP");
-xpText.setTextSize(16);
-xpText.setTextColor(textColor);
-android.widget.ProgressBar xpProgress =
-        new android.widget.ProgressBar(
-                this, null,
+        // RANK AVATAR
+
+        ImageView rankAvatar = new ImageView(this);
+
+        rankAvatar.setImageResource(
+                getRankAvatarResource()
+        );
+
+        rankAvatar.setLayoutParams(
+                new LinearLayout.LayoutParams(115, 115)
+        );
+
+        rankAvatar.setScaleType(
+                ImageView.ScaleType.FIT_CENTER
+        );
+
+        rankAvatar.setAdjustViewBounds(true);
+
+        rankCard.addView(rankAvatar);
+
+        // RANK NAME
+
+        TextView rankTitle = new TextView(this);
+        rankTitle.setText(getRankName());
+        rankTitle.setTextSize(23);
+        rankTitle.setTextColor(Color.WHITE);
+        rankTitle.setTypeface(null, Typeface.BOLD);
+        rankTitle.setGravity(Gravity.CENTER);
+        rankTitle.setPadding(0, 12, 0, 5);
+
+        rankCard.addView(rankTitle);
+
+        // LEVEL
+
+        TextView levelText = new TextView(this);
+        levelText.setText(
+                "LEVEL " + getPlayerLevel()
+        );
+        levelText.setTextSize(14);
+        levelText.setTextColor(COLOR_GOLD);
+        levelText.setTypeface(null, Typeface.BOLD);
+        levelText.setGravity(Gravity.CENTER);
+
+        rankCard.addView(levelText);
+
+        // XP
+
+        TextView xpText = new TextView(this);
+        xpText.setText(
+                "⭐  " + getTotalXP() + " XP"
+        );
+        xpText.setTextSize(18);
+        xpText.setTextColor(Color.WHITE);
+        xpText.setTypeface(null, Typeface.BOLD);
+        xpText.setGravity(Gravity.CENTER);
+        xpText.setPadding(0, 12, 0, 8);
+
+        rankCard.addView(xpText);
+
+        // PROGRESS
+
+        ProgressBar xpProgress = new ProgressBar(
+                this,
+                null,
                 android.R.attr.progressBarStyleHorizontal
         );
 
-xpProgress.setMax(100);
-xpProgress.setProgress(getTotalXP() % 100);
+        xpProgress.setMax(100);
+        xpProgress.setProgress(getTotalXP() % 100);
 
-LinearLayout.LayoutParams progressParams =
-        new LinearLayout.LayoutParams(
-                -1, 12
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            xpProgress.setProgressTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            COLOR_GOLD
+                    )
+            );
+
+            xpProgress.setProgressBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            Color.rgb(75, 85, 110)
+                    )
+            );
+        }
+
+        LinearLayout.LayoutParams progressParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        12
+                );
+
+        progressParams.setMargins(5, 8, 5, 10);
+
+        rankCard.addView(xpProgress, progressParams);
+
+        int remainingXP =
+                100 - (getTotalXP() % 100);
+
+        TextView nextRankText = new TextView(this);
+        nextRankText.setText(
+                tr("XP remaining for next rank")
+                        + ": " + remainingXP + " XP"
         );
 
-progressParams.setMargins(10, 12, 10, 12);
+        nextRankText.setTextSize(12);
+        nextRankText.setTextColor(
+                Color.rgb(203, 213, 225)
+        );
+        nextRankText.setGravity(Gravity.CENTER);
 
-rankCard.addView(xpProgress, progressParams);
-rankCard.addView(rankAvatar);
-rankCard.addView(rankTitle);
-TextView levelText = new TextView(this);
-levelText.setText("Level " + getPlayerLevel());
-levelText.setTextSize(16);
-levelText.setTextColor(textColor);
-levelText.setGravity(Gravity.CENTER);
-rankCard.addView(levelText);
-rankCard.addView(xpText);
-TextView nextRankText = new TextView(this);
+        rankCard.addView(nextRankText);
 
-int remainingXP = 100 - (getTotalXP() % 100);
+        LinearLayout.LayoutParams rankParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
 
-nextRankText.setText(
-        tr("XP remaining for next rank")
-        + ": " + remainingXP + " XP"
-);
+        rankParams.setMargins(0, 0, 0, 15);
 
-nextRankText.setTextSize(14);
-nextRankText.setTextColor(textColor);
-nextRankText.setGravity(Gravity.CENTER);
-nextRankText.setPadding(10, 8, 10, 8);
+        layout.addView(rankCard, rankParams);
 
-rankCard.addView(nextRankText);
-
-layout.addView(rankCard);
+        // STATISTICS
 
         JSONArray history = getSavedHistory();
 
@@ -492,115 +822,132 @@ layout.addView(rankCard);
         int questions = 0;
         int bestScore = 0;
 
-        String latestActivity = tr("No activity yet");
+        String latestActivity =
+                tr("No activity yet");
 
         for (int i = 0; i < history.length(); i++) {
 
-            JSONObject item = history.optJSONObject(i);
+            JSONObject item =
+                    history.optJSONObject(i);
 
             if (item == null) continue;
 
             correct += item.optInt("score", 0);
             questions += item.optInt("total", 0);
 
-            int percentage = item.optInt("percentage", 0);
+            int percentage =
+                    item.optInt("percentage", 0);
 
             if (percentage > bestScore) {
                 bestScore = percentage;
             }
 
             if (i == history.length() - 1) {
-       latestActivity = formatProfileDate(
-        item.optString("date", "")
-       );
+
+                latestActivity = formatProfileDate(
+                        item.optLong("date", 0)
+                );
             }
         }
 
         int accuracy = questions == 0
-                ? 0 : correct * 100 / questions;
+                ? 0
+                : correct * 100 / questions;
+
+        // FIRST ROW
 
         LinearLayout rowOne = new LinearLayout(this);
         rowOne.setOrientation(LinearLayout.HORIZONTAL);
+        applyDirection(rowOne);
 
         addDashboardCard(
                 rowOne,
                 "📝",
                 String.valueOf(quizzes),
-                tr("Quizzes")
+                tr("Quizzes"),
+                COLOR_INDIGO
         );
 
         addDashboardCard(
                 rowOne,
                 "🎯",
                 accuracy + "%",
-                tr("Accuracy")
+                tr("Accuracy"),
+                COLOR_SUCCESS
         );
 
         layout.addView(rowOne);
 
+        // SECOND ROW
+
         LinearLayout rowTwo = new LinearLayout(this);
         rowTwo.setOrientation(LinearLayout.HORIZONTAL);
+        applyDirection(rowTwo);
 
         addDashboardCard(
                 rowTwo,
                 "🏆",
                 bestScore + "%",
-                tr("Best score")
+                tr("Best score"),
+                COLOR_GOLD
         );
 
         addDashboardCard(
                 rowTwo,
                 "📅",
                 latestActivity,
-                tr("Latest activity: ")
+                tr("Latest activity: "),
+                COLOR_INDIGO
         );
 
         layout.addView(rowTwo);
     }
 
+    // ================= STATISTIC CARD =================
+
     private void addDashboardCard(
             LinearLayout row,
             String icon,
             String value,
-            String label
+            String label,
+            int accentColor
     ) {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
-        card.setPadding(10, 18, 10, 18);
+        card.setPadding(8, 18, 8, 18);
 
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(cardColor);
-        shape.setCornerRadius(18);
+        shape.setCornerRadius(20);
         shape.setStroke(
                 1,
                 darkMode
                         ? Color.rgb(71, 85, 105)
-                        : Color.rgb(220, 225, 235)
+                        : Color.rgb(226, 232, 240)
         );
 
         card.setBackground(shape);
+        card.setElevation(2);
 
         TextView iconView = new TextView(this);
         iconView.setText(icon);
-        iconView.setTextSize(25);
+        iconView.setTextSize(24);
         iconView.setGravity(Gravity.CENTER);
 
         TextView valueView = new TextView(this);
         valueView.setText(value);
-        valueView.setTextSize(19);
-        valueView.setTextColor(Color.rgb(0, 212, 255));
+        valueView.setTextSize(18);
+        valueView.setTextColor(accentColor);
         valueView.setTypeface(null, Typeface.BOLD);
         valueView.setGravity(Gravity.CENTER);
         valueView.setPadding(0, 8, 0, 5);
 
         TextView labelView = new TextView(this);
         labelView.setText(label);
-        labelView.setTextSize(12);
-        labelView.setTextColor(
-                darkMode ? Color.LTGRAY : Color.DKGRAY
-        );
+        labelView.setTextSize(11);
+        labelView.setTextColor(secondaryTextColor);
         labelView.setGravity(Gravity.CENTER);
 
         card.addView(iconView);
@@ -618,531 +965,1167 @@ layout.addView(rankCard);
 
         row.addView(card, params);
     }
-        // ---------------- PDF PICKER ----------------
+
+    // ================= UI HELPERS =================
+
+    private void addSectionTitle(
+            LinearLayout layout,
+            String title
+    ) {
+
+        TextView text = new TextView(this);
+        text.setText(title);
+        text.setTextSize(18);
+        text.setTextColor(textColor);
+        text.setTypeface(null, Typeface.BOLD);
+        text.setPadding(0, 22, 0, 13);
+
+        applyDirection(text);
+
+        layout.addView(text);
+    }
+
+    private void addActionCard(
+            LinearLayout layout,
+            String title,
+            String subtitle
+    ) {
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(19, 19, 19, 19);
+
+        applyDirection(card);
+
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(cardColor);
+        shape.setCornerRadius(20);
+
+        shape.setStroke(
+                1,
+                darkMode
+                        ? Color.rgb(71, 85, 105)
+                        : Color.rgb(226, 232, 240)
+        );
+
+        card.setBackground(shape);
+        card.setElevation(2);
+
+        TextView heading = new TextView(this);
+        heading.setText(title);
+        heading.setTextSize(17);
+        heading.setTextColor(textColor);
+        heading.setTypeface(null, Typeface.BOLD);
+
+        applyDirection(heading);
+
+        TextView detail = new TextView(this);
+        detail.setText(subtitle);
+        detail.setTextSize(13);
+        detail.setTextColor(secondaryTextColor);
+        detail.setPadding(0, 8, 0, 0);
+
+        applyDirection(detail);
+
+        card.addView(heading);
+        card.addView(detail);
+
+        if (title.contains("PDF")
+                || title.contains("ملف PDF")) {
+
+            card.setOnClickListener(
+                    v -> openPdfPicker()
+            );
+
+        } else if (title.contains("Text")
+                || title.contains("نص")) {
+
+            card.setOnClickListener(
+                    v -> showTextDialog()
+            );
+
+        } else if (title.contains("My Results")
+                || title.contains("نتائجي")) {
+
+            card.setOnClickListener(
+                    v -> showResults()
+            );
+
+        } else if (title.contains("Quiz History")
+                || title.contains("سجل الاختبارات")) {
+
+            card.setOnClickListener(
+                    v -> showHistory()
+            );
+
+        } else if (title.contains("Profile")
+                || title.contains("الملف الشخصي")) {
+
+            card.setOnClickListener(
+                    v -> showProfile()
+            );
+
+        }
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        params.setMargins(0, 0, 0, 12);
+
+        layout.addView(card, params);
+    }
+
+    // ================= THEME AND LANGUAGE =================
+
+    private void loadAppSettings() {
+
+        SharedPreferences prefs =
+                getSharedPreferences(
+                        SETTINGS_PREFS,
+                        MODE_PRIVATE
+                );
+
+        // Light Mode is the default.
+        darkMode = prefs.getBoolean(
+                "dark_mode",
+                false
+        );
+
+        // Arabic is the default language.
+        arabicMode = prefs.getBoolean(
+                "arabic_mode",
+                true
+        );
+
+        updateThemeColors();
+    }
+
+    private void updateThemeColors() {
+
+        if (darkMode) {
+
+            backgroundColor = COLOR_DARK_BG;
+            cardColor = COLOR_DARK_CARD;
+            textColor = Color.WHITE;
+
+            secondaryTextColor =
+                    Color.rgb(203, 213, 225);
+
+        } else {
+
+            backgroundColor = COLOR_LIGHT_BG;
+            cardColor = COLOR_LIGHT_CARD;
+            textColor = COLOR_NAVY;
+
+            secondaryTextColor =
+                    Color.rgb(100, 116, 139);
+        }
+    }
+
+    private void applyDirection(View view) {
+
+        view.setLayoutDirection(
+                arabicMode
+                        ? View.LAYOUT_DIRECTION_RTL
+                        : View.LAYOUT_DIRECTION_LTR
+        );
+
+        if (view instanceof TextView) {
+
+            ((TextView) view).setTextAlignment(
+                    arabicMode
+                            ? View.TEXT_ALIGNMENT_VIEW_START
+                            : View.TEXT_ALIGNMENT_VIEW_START
+            );
+        }
+    }
+
+    private void toggleTheme() {
+
+        darkMode = !darkMode;
+
+        getSharedPreferences(
+                SETTINGS_PREFS,
+                MODE_PRIVATE
+        ).edit()
+                .putBoolean("dark_mode", darkMode)
+                .apply();
+
+        updateThemeColors();
+        recreate();
+    }
+
+    private void toggleLanguage() {
+
+        arabicMode = !arabicMode;
+
+        getSharedPreferences(
+                SETTINGS_PREFS,
+                MODE_PRIVATE
+        ).edit()
+                .putBoolean("arabic_mode", arabicMode)
+                .apply();
+
+        recreate();
+    }
+
+        // =====================================================
+    // PART 2: PDF - QUIZ GENERATION - QUESTIONS - RESULTS
+    // =====================================================
+
+    private String currentMaterial = "";
+    private String currentQuizKind = "text";
+    private String currentDifficulty = "Medium";
+    private int questionCount = 10;
+
+    private JSONArray quizReview = new JSONArray();
+
+    private int currentScore = 0;
+
+    // ================= PDF PICKER =================
 
     private void openPdfPicker() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("application/pdf");
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(intent, PDF_REQUEST);
+
+        startActivityForResult(
+                Intent.createChooser(intent, "Select PDF"),
+                PDF_REQUEST
+        );
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode,
-                                    Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
+    protected void onActivityResult(
+            int requestCode,
+            int resultCode,
+            Intent data
+    ) {
 
-        if (requestCode == PDF_REQUEST && resultCode == RESULT_OK
+        super.onActivityResult(
+                requestCode,
+                resultCode,
+                data
+        );
+
+        if (requestCode == PDF_REQUEST
+                && resultCode == RESULT_OK
                 && data != null) {
 
             Uri pdfUri = data.getData();
 
             if (pdfUri != null) {
-                try {
-                    getContentResolver().takePersistableUriPermission(
-                            pdfUri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    );
-                } catch (Exception ignored) {
-                }
 
                 extractPdfTextAndGenerateQuiz(pdfUri);
             }
         }
     }
 
-    private void extractPdfTextAndGenerateQuiz(Uri pdfUri) {
+    // ================= EXTRACT PDF TEXT =================
 
-        Toast.makeText(this, tr("Reading PDF..."),
-                Toast.LENGTH_SHORT).show();
+    private void extractPdfTextAndGenerateQuiz(Uri uri) {
+
+        Toast.makeText(
+                this,
+                tr("Reading PDF..."),
+                Toast.LENGTH_SHORT
+        ).show();
 
         new Thread(() -> {
+
+            PDDocument document = null;
+
             try {
-                PDFBoxResourceLoader.init(getApplicationContext());
 
-                String extractedText;
+                PDFBoxResourceLoader.init(
+                        getApplicationContext()
+                );
 
-                try (InputStream input =
-                             getContentResolver().openInputStream(pdfUri);
-                     PDDocument document = PDDocument.load(input)) {
+                InputStream inputStream =
+                        getContentResolver().openInputStream(uri);
 
-                    PDFTextStripper stripper = new PDFTextStripper();
-                    extractedText = stripper.getText(document);
+                if (inputStream == null) {
+                    throw new IOException("Unable to open PDF");
                 }
 
-                if (extractedText == null) extractedText = "";
+                document = PDDocument.load(inputStream);
 
-                extractedText = extractedText.trim();
+                PDFTextStripper stripper =
+                        new PDFTextStripper();
 
-                if (extractedText.length() > 30000) {
-                    extractedText = extractedText.substring(0, 30000);
-                }
+                String extractedText =
+                        stripper.getText(document);
 
-                final String material = extractedText;
+                document.close();
+                inputStream.close();
 
-                runOnUiThread(() -> {
-                    if (material.length() < 80) {
+                if (extractedText == null
+                        || extractedText.trim().length() < 80) {
+
+                    runOnUiThread(() -> {
 
                         new AlertDialog.Builder(this)
                                 .setTitle(tr("Could not read PDF text"))
-                                .setMessage(tr("This PDF may be scanned or contain no selectable text. Please try another PDF."))
-                                .setPositiveButton(tr("OK"), null)
+                                .setMessage(
+                                        tr("This PDF may be scanned or contain no selectable text. Please try another PDF.")
+                                )
+                                .setPositiveButton(
+                                        tr("OK"),
+                                        null
+                                )
                                 .show();
+                    });
 
-                    } else {
+                    return;
+                }
 
-                        Toast.makeText(this,
-                                tr("PDF text extracted. Creating your quiz..."),
-                                Toast.LENGTH_LONG).show();
+                String finalText = extractedText.trim();
 
-                        showQuizSetupDialog(material);
-                    }
+                runOnUiThread(() -> {
+
+                    currentMaterial = finalText;
+                    currentQuizKind = "pdf";
+
+                    Toast.makeText(
+                            this,
+                            tr("PDF text extracted. Creating your quiz..."),
+                            Toast.LENGTH_SHORT
+                    ).show();
+
+                    showQuizSetupDialog();
                 });
 
             } catch (Exception e) {
 
-                runOnUiThread(() -> new AlertDialog.Builder(this)
-                        .setTitle(tr("PDF reading failed"))
-                        .setMessage(tr("Could not extract text from this PDF: ")
-                                + e.getMessage())
-                        .setPositiveButton(tr("OK"), null)
-                        .show());
+                if (document != null) {
+                    try {
+                        document.close();
+                    } catch (Exception ignored) {}
+                }
+
+                runOnUiThread(() -> {
+
+                    Toast.makeText(
+                            this,
+                            tr("PDF reading failed") + ": "
+                                    + e.getMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
             }
+
         }).start();
     }
 
-    // ---------------- TEXT INPUT ----------------
+    // ================= TEXT INPUT =================
 
     private void showTextDialog() {
 
-        EditText input = new EditText(this);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(20, 15, 20, 10);
 
-        input.setHint(tr("Enter your study text here..."));
-        input.setMinLines(6);
-        input.setGravity(Gravity.TOP);
-        input.setPadding(20, 20, 20, 20);
+        EditText textInput = new EditText(this);
 
-        input.setTextColor(darkMode ? Color.WHITE : Color.BLACK);
-        input.setHintTextColor(darkMode ? Color.LTGRAY : Color.GRAY);
+        textInput.setHint(
+                tr("Enter your study text here...")
+        );
 
-        new AlertDialog.Builder(this)
-                .setTitle(tr("Create Quiz from Text"))
-                .setView(input)
-                .setPositiveButton(tr("Generate Quiz"), (dialog, which) -> {
+        textInput.setMinLines(7);
+        textInput.setGravity(
+                Gravity.TOP | Gravity.START
+        );
 
-                    String studyText =
-                            input.getText().toString().trim();
+        textInput.setTextSize(15);
+        textInput.setPadding(15, 15, 15, 15);
 
-                    if (studyText.length() < 80) {
+        textInput.setBackground(
+                createRoundedBackground(
+                        cardColor,
+                        Color.rgb(203, 213, 225),
+                        15
+                )
+        );
 
-                        Toast.makeText(this,
-                                tr("Please enter at least 80 characters."),
-                                Toast.LENGTH_LONG).show();
+        applyDirection(textInput);
 
-                    } else {
-                        showQuizSetupDialog(studyText);
-                    }
-                })
-                .setNegativeButton(tr("Cancel"), null)
-                .show();
+        container.addView(
+                textInput,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        220
+                )
+        );
+
+        AlertDialog dialog =
+                new AlertDialog.Builder(this)
+                        .setTitle(tr("Create Quiz from Text"))
+                        .setView(container)
+                        .setNegativeButton(
+                                tr("Cancel"),
+                                null
+                        )
+                        .setPositiveButton(
+                                tr("Generate Quiz"),
+                                null
+                        )
+                        .create();
+
+        dialog.setOnShowListener(d -> {
+
+            dialog.getButton(
+                    AlertDialog.BUTTON_POSITIVE
+            ).setOnClickListener(v -> {
+
+                String material =
+                        textInput.getText()
+                                .toString()
+                                .trim();
+
+                if (material.length() < 80) {
+
+                    Toast.makeText(
+                            this,
+                            tr("Please enter at least 80 characters."),
+                            Toast.LENGTH_LONG
+                    ).show();
+
+                    return;
+                }
+
+                currentMaterial = material;
+                currentQuizKind = "text";
+
+                dialog.dismiss();
+
+                showQuizSetupDialog();
+            });
+        });
+
+        dialog.show();
     }
 
-    // ---------------- AI QUIZ GENERATION ----------------
-private void showQuizSetupDialog(String material) {
+    // ================= ROUNDED BACKGROUND =================
 
-int pageBg = darkMode
-        ? Color.rgb(15, 23, 42)
-        : Color.rgb(238, 232, 255);
+    private GradientDrawable createRoundedBackground(
+            int color,
+            int strokeColor,
+            int radius
+    ) {
 
-int cardBg = darkMode
-        ? Color.rgb(30, 41, 59)
-        : Color.rgb(250, 247, 255);
+        GradientDrawable drawable =
+                new GradientDrawable();
 
-int mainText = darkMode
-        ? Color.WHITE
-        : Color.rgb(45, 35, 75);
+        drawable.setColor(color);
+        drawable.setCornerRadius(radius);
+        drawable.setStroke(1, strokeColor);
 
-SharedPreferences prefs = getSharedPreferences(
-        SETTINGS_PREFS, MODE_PRIVATE);
-
-LinearLayout container = new LinearLayout(this);
-container.setOrientation(LinearLayout.VERTICAL);
-container.setPadding(22, 22, 22, 22);
-container.setBackgroundColor(pageBg);
-LinearLayout card = new LinearLayout(this);
-card.setOrientation(LinearLayout.VERTICAL);
-card.setPadding(24, 24, 24, 24);
-
-GradientDrawable cardBackground = new GradientDrawable();
-cardBackground.setColor(cardBg);
-cardBackground.setCornerRadius(28);
-cardBackground.setStroke(2, Color.rgb(155, 110, 230));
-
-card.setBackground(cardBackground);
-TextView title = new TextView(this);
-title.setText(arabicMode
-        ? "إعداد الاختبار"
-        : "Quiz Setup");
-title.setTextSize(23);
-title.setTextColor(mainText);
-title.setTypeface(null, Typeface.BOLD);
-title.setGravity(Gravity.CENTER);
-card.addView(title);
-
-TextView countLabel = new TextView(this);
-countLabel.setText(arabicMode
-        ? "عدد الأسئلة"
-        : "Number of Questions");
-countLabel.setTextColor(mainText);
-countLabel.setTextSize(16);
-countLabel.setPadding(0, 20, 0, 8);
-card.addView(countLabel);
-
-EditText countInput = new EditText(this);
-countInput.setInputType(2);
-countInput.setText(String.valueOf(
-        prefs.getInt("question_count", 10)));
-countInput.setTextColor(mainText);
-countInput.setHintTextColor(Color.GRAY);
-countInput.setBackgroundTintList(
-        android.content.res.ColorStateList.valueOf(
-                Color.rgb(155, 110, 230)));
-card.addView(countInput);
-
-TextView difficultyLabel = new TextView(this);
-difficultyLabel.setText(arabicMode
-        ? "مستوى الصعوبة"
-        : "Difficulty Level");
-difficultyLabel.setTextColor(mainText);
-difficultyLabel.setTextSize(16);
-difficultyLabel.setPadding(0, 20, 0, 8);
-card.addView(difficultyLabel);
-
-RadioGroup difficultyGroup = new RadioGroup(this);
-String[] levels = {"Easy", "Medium", "Hard"};
-String[] arabicLevels = {"سهل", "متوسط", "صعب"};
-
-String savedDifficulty =
-        prefs.getString("difficulty", "Medium");
-
-for (int i = 0; i < levels.length; i++) {
-    RadioButton button = new RadioButton(this);
-    button.setId(i + 1);
-    button.setText(arabicMode
-            ? arabicLevels[i] : levels[i]);
-    button.setTextColor(mainText);
-    difficultyGroup.addView(button);
-
-    if (levels[i].equals(savedDifficulty)) {
-        button.setChecked(true);
+        return drawable;
     }
-}
 
-card.addView(difficultyGroup);
-    container.addView(card);
+    // ================= QUIZ SETUP =================
 
-ScrollView scroll = new ScrollView(this);
-scroll.addView(container);
+    private void showQuizSetupDialog() {
 
-AlertDialog dialog = new AlertDialog.Builder(this)
-        .setView(scroll)
-        .setPositiveButton(
-                arabicMode ? "إنشاء الاختبار" : "Generate Quiz",
-                null)
-        .setNegativeButton(
-                arabicMode ? "إلغاء" : "Cancel", null)
-        .create();
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(22, 15, 22, 10);
 
-dialog.setOnShowListener(d -> {
-    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            .setOnClickListener(v -> {
+        TextView countLabel = new TextView(this);
+        countLabel.setText(
+                arabicMode
+                        ? "عدد الأسئلة"
+                        : "Number of Questions"
+        );
 
-        String value = countInput.getText().toString().trim();
+        countLabel.setTextColor(textColor);
+        countLabel.setTextSize(16);
+        countLabel.setTypeface(null, Typeface.BOLD);
 
-        if (value.isEmpty()) {
-            countInput.setError(
-                    arabicMode ? "أدخل عدد الأسئلة" :
-                    "Enter question count");
-            return;
-        }
-        if (!value.matches("\\d+")) {
-            countInput.setError(
-            arabicMode ? "أدخل أرقاماً فقط" : "Numbers only");
-            return;
-       }
-        int count = Integer.parseInt(value);
+        container.addView(countLabel);
 
-        if (count < 5 || count > 30) {
-            countInput.setError(
-                    arabicMode ? "اختر من 5 إلى 30" :
-                    "Choose between 5 and 30");
-            return;
+        RadioGroup countGroup = new RadioGroup(this);
+        countGroup.setOrientation(RadioGroup.HORIZONTAL);
+
+        int[] counts = {5, 10, 15, 20, 30};
+
+        for (int count : counts) {
+
+            RadioButton button = new RadioButton(this);
+            button.setText(String.valueOf(count));
+            button.setTextColor(textColor);
+            button.setId(count);
+
+            countGroup.addView(button);
+
+            if (count == questionCount) {
+                button.setChecked(true);
+            }
         }
 
-        int selected = difficultyGroup.getCheckedRadioButtonId();
+        container.addView(countGroup);
 
-        if (selected == -1) {
-            Toast.makeText(this,
-                    arabicMode ? "اختر مستوى الصعوبة" :
-                    "Choose difficulty",
-                    Toast.LENGTH_SHORT).show();
+        TextView difficultyLabel = new TextView(this);
+        difficultyLabel.setText(
+                arabicMode
+                        ? "مستوى الصعوبة"
+                        : "Difficulty"
+        );
+
+        difficultyLabel.setTextColor(textColor);
+        difficultyLabel.setTextSize(16);
+        difficultyLabel.setTypeface(null, Typeface.BOLD);
+        difficultyLabel.setPadding(0, 20, 0, 8);
+
+        container.addView(difficultyLabel);
+
+        RadioGroup difficultyGroup = new RadioGroup(this);
+        difficultyGroup.setOrientation(RadioGroup.VERTICAL);
+
+        String[] difficulties = {
+                "Easy",
+                "Medium",
+                "Hard"
+        };
+
+        for (String difficulty : difficulties) {
+
+            RadioButton button = new RadioButton(this);
+
+            button.setText(
+                    arabicMode
+                            ? difficulty.equals("Easy")
+                                ? "سهل"
+                                : difficulty.equals("Medium")
+                                    ? "متوسط"
+                                    : "صعب"
+                            : difficulty
+            );
+
+            button.setTag(difficulty);
+            button.setTextColor(textColor);
+
+            difficultyGroup.addView(button);
+
+            if (difficulty.equals(currentDifficulty)) {
+                button.setChecked(true);
+            }
+        }
+
+        container.addView(difficultyGroup);
+
+        AlertDialog dialog =
+                new AlertDialog.Builder(this)
+                        .setTitle(
+                                arabicMode
+                                        ? "إعداد الاختبار"
+                                        : "Quiz Setup"
+                        )
+                        .setView(container)
+                        .setNegativeButton(
+                                tr("Cancel"),
+                                null
+                        )
+                        .setPositiveButton(
+                                tr("Generate Quiz"),
+                                null
+                        )
+                        .create();
+
+        dialog.setOnShowListener(d -> {
+
+            dialog.getButton(
+                    AlertDialog.BUTTON_POSITIVE
+            ).setOnClickListener(v -> {
+
+                int selectedCount =
+                        countGroup.getCheckedRadioButtonId();
+
+                if (selectedCount > 0) {
+                    questionCount = selectedCount;
+                }
+
+                int selectedDifficulty =
+                        difficultyGroup.getCheckedRadioButtonId();
+
+                if (selectedDifficulty != -1) {
+
+                    RadioButton selected =
+                            difficultyGroup.findViewById(
+                                    selectedDifficulty
+                            );
+
+                    currentDifficulty =
+                            selected.getTag().toString();
+                }
+
+                dialog.dismiss();
+
+                generateQuiz();
+            });
+        });
+
+        dialog.show();
+    }
+
+    // ================= GENERATE QUIZ =================
+
+    private void generateQuiz() {
+
+        if (currentMaterial == null
+                || currentMaterial.trim().length() < 80) {
+
+            Toast.makeText(
+                    this,
+                    tr("Please enter at least 80 characters."),
+                    Toast.LENGTH_LONG
+            ).show();
+
             return;
         }
 
-        String difficulty = levels[selected - 1];
-
-        prefs.edit()
-                .putInt("question_count", count)
-                .putString("difficulty", difficulty)
-                .apply();
-
-        dialog.dismiss();
-        generateQuiz(material);
-    });
-});
-
-dialog.show();
-
-}
-    private void generateQuiz(String material) {
-
-        Toast.makeText(this, tr("Generating your quiz..."),
-                Toast.LENGTH_SHORT).show();
+        showLoadingDialog();
 
         try {
 
-            JSONObject data = new JSONObject();
+            JSONObject requestJson = new JSONObject();
 
-            data.put("material", material);
-            SharedPreferences prefs = getSharedPreferences(
-        SETTINGS_PREFS, MODE_PRIVATE);
+            requestJson.put(
+                    "material",
+                    currentMaterial
+            );
 
-data.put("count", prefs.getInt("question_count", 10));
-data.put("difficulty", prefs.getString("difficulty", "Medium"));
-            data.put("kind", "Mixed");
-            data.put("language", arabicMode ? "Arabic" : "English");
+            requestJson.put(
+                    "count",
+                    questionCount
+            );
+
+            requestJson.put(
+                    "difficulty",
+                    currentDifficulty
+            );
+
+            requestJson.put(
+                    "kind",
+                    currentQuizKind
+            );
+
+            requestJson.put(
+                    "language",
+                    arabicMode ? "Arabic" : "English"
+            );
 
             RequestBody body = RequestBody.create(
-                    data.toString(),
+                    requestJson.toString(),
                     JSON_MEDIA_TYPE
             );
 
             Request request = new Request.Builder()
                     .url(FUNCTION_URL)
+                    .addHeader(
+                            "apikey",
+                            SUPABASE_KEY
+                    )
+                    .addHeader(
+                            "Content-Type",
+                            "application/json"
+                    )
+                    .addHeader(
+                            "Authorization",
+                            "Bearer " + getAccessToken()
+                    )
                     .post(body)
-                    .addHeader("Content-Type", "application/json")
-                    .addHeader("apikey", SUPABASE_KEY)
-                    .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
                     .build();
 
-            client.newCall(request).enqueue(new Callback() {
+            client.newCall(request).enqueue(
+                    new Callback() {
 
-                @Override
-                public void onFailure(Call call, IOException e) {
+                        @Override
+                        public void onFailure(
+                                Call call,
+                                IOException e
+                        ) {
 
-                    runOnUiThread(() -> Toast.makeText(
-                            NativeHomeActivity.this,
-                            tr("Connection failed: ") + e.getMessage(),
-                            Toast.LENGTH_LONG
-                    ).show());
-                }
+                            runOnUiThread(() -> {
 
-                @Override
-                public void onResponse(Call call, Response response)
-                        throws IOException {
+                                dismissLoadingDialog();
 
-                    try (Response closeableResponse = response) {
-
-                        String result = closeableResponse.body() != null
-                                ? closeableResponse.body().string() : "";
-
-                        if (!closeableResponse.isSuccessful()) {
-
-                            runOnUiThread(() -> Toast.makeText(
-                                    NativeHomeActivity.this,
-                                    "Server error: " + result,
-                                    Toast.LENGTH_LONG
-                            ).show());
-
-                            return;
+                                Toast.makeText(
+                                        NativeHomeActivity.this,
+                                        tr("Connection failed: ")
+                                                + e.getMessage(),
+                                        Toast.LENGTH_LONG
+                                ).show();
+                            });
                         }
 
-                        try {
+                        @Override
+                        public void onResponse(
+                                Call call,
+                                Response response
+                        ) throws IOException {
 
-                            JSONObject quiz = new JSONObject(result);
+                            String responseText =
+                                    response.body() != null
+                                            ? response.body().string()
+                                            : "";
 
-                            JSONArray questions =
-                                    quiz.getJSONArray("questions");
+                            runOnUiThread(() -> {
 
-                            runOnUiThread(() ->
-                                    showQuizQuestions(questions));
+                                dismissLoadingDialog();
 
-                        } catch (Exception e) {
+                                try {
 
-                            runOnUiThread(() -> Toast.makeText(
-                                    NativeHomeActivity.this,
-                                    "Invalid quiz response: " + e.getMessage(),
-                                    Toast.LENGTH_LONG
-                            ).show());
+                                    if (!response.isSuccessful()) {
+
+                                        Toast.makeText(
+                                                NativeHomeActivity.this,
+                                                "Server error: "
+                                                        + responseText,
+                                                Toast.LENGTH_LONG
+                                        ).show();
+
+                                        return;
+                                    }
+
+                                    JSONObject result =
+                                            new JSONObject(responseText);
+
+                                    JSONArray questions =
+                                            result.optJSONArray("questions");
+
+                                    if (questions == null) {
+
+                                        Toast.makeText(
+                                                NativeHomeActivity.this,
+                                                tr("No questions available."),
+                                                Toast.LENGTH_LONG
+                                        ).show();
+
+                                        return;
+                                    }
+
+                                    if (questions.length() == 0) {
+
+                                        Toast.makeText(
+                                                NativeHomeActivity.this,
+                                                tr("No questions available."),
+                                                Toast.LENGTH_LONG
+                                        ).show();
+
+                                        return;
+                                    }
+
+                                    currentQuestions = questions;
+
+                                    selectedAnswers =
+                                            new String[questions.length()];
+
+                                    quizReview = new JSONArray();
+
+                                    currentQuestionIndex = 0;
+                                    currentScore = 0;
+
+                                    showQuizQuestions();
+
+                                } catch (Exception e) {
+
+                                    Toast.makeText(
+                                            NativeHomeActivity.this,
+                                            "Invalid response: "
+                                                    + e.getMessage(),
+                                            Toast.LENGTH_LONG
+                                    ).show();
+                                }
+                            });
                         }
                     }
-                }
-            });
+            );
 
         } catch (Exception e) {
 
-            Toast.makeText(this,
-                    "Error: " + e.getMessage(),
-                    Toast.LENGTH_LONG).show();
+            dismissLoadingDialog();
+
+            Toast.makeText(
+                    this,
+                    e.getMessage(),
+                    Toast.LENGTH_LONG
+            ).show();
         }
     }
 
-    // ---------------- QUIZ QUESTIONS ----------------
+    // ================= LOADING DIALOG =================
 
-private void showQuizQuestions(JSONArray questions) {
+    private Dialog loadingDialog;
 
-    if (questions == null || questions.length() == 0) {
-        Toast.makeText(this,
-                tr("No questions available."),
-                Toast.LENGTH_LONG).show();
-        return;
+    private void showLoadingDialog() {
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(35, 30, 35, 30);
+
+        ProgressBar progress = new ProgressBar(this);
+
+        TextView message = new TextView(this);
+        message.setText(tr("Generating your quiz..."));
+        message.setTextColor(textColor);
+        message.setTextSize(15);
+        message.setGravity(Gravity.CENTER);
+        message.setPadding(0, 20, 0, 0);
+
+        box.addView(progress);
+        box.addView(message);
+
+        loadingDialog = new Dialog(this);
+
+        loadingDialog.requestWindowFeature(
+                Window.FEATURE_NO_TITLE
+        );
+
+        loadingDialog.setContentView(box);
+        loadingDialog.setCancelable(false);
+
+        Window window = loadingDialog.getWindow();
+
+        if (window != null) {
+
+            window.setBackgroundDrawableResource(
+                    android.R.color.transparent
+            );
+
+            window.setLayout(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT
+            );
+        }
+
+        loadingDialog.show();
     }
 
-    currentQuestions = questions;
-    selectedAnswers = new String[questions.length()];
-    currentQuestionIndex = 0;
-renderQuizPage();
-}
-private void renderQuizPage() {
+    private void dismissLoadingDialog() {
 
-    if (currentQuestions == null ||
-            currentQuestionIndex >= currentQuestions.length()) {
-        showQuizScore();
-        return;
+        if (loadingDialog != null
+                && loadingDialog.isShowing()) {
+
+            loadingDialog.dismiss();
+        }
     }
 
-    try {
+    // ================= QUIZ QUESTIONS =================
+
+    private void showQuizQuestions() {
+
+        if (currentQuestions == null
+                || currentQuestions.length() == 0) {
+
+            Toast.makeText(
+                    this,
+                    tr("No questions available."),
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        if (currentQuestionIndex >= currentQuestions.length()) {
+
+            showQuizScore();
+            return;
+        }
+
+        renderQuizPage();
+    }
+
+    // ================= RENDER QUIZ PAGE =================
+
+    private void renderQuizPage() {
+
         JSONObject question =
-                currentQuestions.getJSONObject(currentQuestionIndex);
+                currentQuestions.optJSONObject(
+                        currentQuestionIndex
+                );
 
-        JSONArray options = question.optJSONArray("options");
+        if (question == null) {
+            showQuizScore();
+            return;
+        }
 
-        int pageBg = darkMode
-                ? Color.rgb(15, 23, 42)
-                : Color.rgb(238, 232, 255);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(backgroundColor);
+        root.setPadding(20, 20, 20, 20);
 
-        int cardBg = darkMode
-                ? Color.rgb(30, 41, 59)
-                : Color.rgb(250, 247, 255);
+        applyDirection(root);
 
-        int mainText = darkMode
-                ? Color.WHITE
-                : Color.rgb(45, 35, 75);
+        // TOP BAR
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(pageBg);
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
 
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setGravity(Gravity.CENTER);
-        container.setPadding(22, 25, 22, 25);
+        TextView back = new TextView(this);
+        back.setText("✕");
+        back.setTextSize(23);
+        back.setTextColor(textColor);
+        back.setPadding(10, 5, 15, 5);
 
-        scroll.addView(container);
+        back.setOnClickListener(v -> {
 
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(22, 25, 22, 25);
+            new AlertDialog.Builder(this)
+                    .setMessage(
+                            arabicMode
+                                    ? "هل تريد مغادرة الاختبار؟"
+                                    : "Do you want to leave the quiz?"
+                    )
+                    .setNegativeButton(
+                            tr("Cancel"),
+                            null
+                    )
+                    .setPositiveButton(
+                            arabicMode ? "خروج" : "Exit",
+                            (dialog, which) -> buildHomeScreen()
+                    )
+                    .show();
+        });
 
-        android.graphics.drawable.GradientDrawable cardBgShape =
-                new android.graphics.drawable.GradientDrawable();
-        cardBgShape.setColor(cardBg);
-        cardBgShape.setCornerRadius(28);
-        cardBgShape.setStroke(2, Color.rgb(155, 110, 230));
+        topBar.addView(back);
 
-        card.setBackground(cardBgShape);
+        TextView progressText = new TextView(this);
 
-        container.addView(card,
+        progressText.setText(
+                tr("Question") + " "
+                        + (currentQuestionIndex + 1)
+                        + " / "
+                        + currentQuestions.length()
+        );
+
+        progressText.setTextColor(textColor);
+        progressText.setTextSize(15);
+        progressText.setTypeface(null, Typeface.BOLD);
+
+        topBar.addView(
+                progressText,
+                new LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1
+                )
+        );
+
+        root.addView(topBar);
+
+        // PROGRESS BAR
+
+        ProgressBar progress = new ProgressBar(
+                this,
+                null,
+                android.R.attr.progressBarStyleHorizontal
+        );
+
+        progress.setMax(currentQuestions.length());
+
+        progress.setProgress(
+                currentQuestionIndex + 1
+        );
+
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+
+            progress.setProgressTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            COLOR_INDIGO
+                    )
+            );
+        }
+
+        LinearLayout.LayoutParams progressParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        10
+                );
+
+        progressParams.setMargins(0, 18, 0, 25);
+
+        root.addView(progress, progressParams);
+
+        // QUESTION CARD
+
+        LinearLayout questionCard =
+                new LinearLayout(this);
+
+        questionCard.setOrientation(
+                LinearLayout.VERTICAL
+        );
+
+        questionCard.setPadding(
+                20, 25, 20, 25
+        );
+
+        questionCard.setBackground(
+                createRoundedBackground(
+                        cardColor,
+                        darkMode
+                                ? Color.rgb(71, 85, 105)
+                                : Color.rgb(226, 232, 240),
+                        22
+                )
+        );
+
+        TextView questionTitle =
+                new TextView(this);
+
+        questionTitle.setText(
+                question.optString("question", "")
+        );
+
+        questionTitle.setTextColor(textColor);
+        questionTitle.setTextSize(19);
+        questionTitle.setTypeface(null, Typeface.BOLD);
+        questionTitle.setLineSpacing(7, 1);
+
+        applyDirection(questionTitle);
+
+        questionCard.addView(questionTitle);
+
+        LinearLayout.LayoutParams questionParams =
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
-                ));
+                );
 
-        TextView progress = new TextView(this);
-        progress.setText(
-                tr("Question") + " " +
-                (currentQuestionIndex + 1) + " / " +
-                currentQuestions.length()
+        root.addView(questionCard, questionParams);
+
+        // OPTIONS
+
+        JSONArray options =
+                question.optJSONArray("options");
+
+        if (options == null) {
+            options = new JSONArray();
+        }
+
+        RadioGroup optionsGroup =
+                new RadioGroup(this);
+
+        optionsGroup.setOrientation(
+                RadioGroup.VERTICAL
         );
-        progress.setTextColor(Color.rgb(155, 110, 230));
-        progress.setTextSize(16);
-        progress.setTypeface(null, Typeface.BOLD);
-        progress.setGravity(Gravity.CENTER);
-        progress.setPadding(0, 0, 0, 22);
 
-        card.addView(progress);
+        optionsGroup.setPadding(0, 20, 0, 10);
 
-        TextView title = new TextView(this);
-        title.setText(question.optString("question"));
-        title.setTextColor(mainText);
-        title.setTextSize(21);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(5, 15, 5, 25);
+        String previousAnswer =
+                selectedAnswers[currentQuestionIndex];
 
-        card.addView(title);
+        for (int i = 0; i < options.length(); i++) {
 
-        RadioGroup group = new RadioGroup(this);
-        group.setOrientation(RadioGroup.VERTICAL);
+            String optionText =
+                    options.optString(i);
 
-        if (options != null) {
-            for (int i = 0; i < options.length(); i++) {
-                RadioButton option = new RadioButton(this);
-                option.setText(options.optString(i));
-                option.setTextColor(mainText);
-                option.setTextSize(16);
-                option.setPadding(8, 12, 8, 12);
-                option.setId(View.generateViewId());
+            RadioButton option =
+                    new RadioButton(this);
 
-                group.addView(option);
+            option.setText(optionText);
+            option.setTextColor(textColor);
+            option.setTextSize(15);
+            option.setPadding(15, 13, 15, 13);
 
-                if (selectedAnswers[currentQuestionIndex] != null &&
-                        selectedAnswers[currentQuestionIndex]
-                                .equals(options.optString(i))) {
-                    option.setChecked(true);
-                }
+            option.setId(i + 1);
+
+            option.setBackground(
+                    createRoundedBackground(
+                            cardColor,
+                            darkMode
+                                    ? Color.rgb(71, 85, 105)
+                                    : Color.rgb(226, 232, 240),
+                            15
+                    )
+            );
+
+            LinearLayout.LayoutParams optionParams =
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                    );
+
+            optionParams.setMargins(0, 5, 0, 5);
+
+            optionsGroup.addView(option, optionParams);
+
+            if (optionText.equals(previousAnswer)) {
+                option.setChecked(true);
             }
         }
 
-        group.setOnCheckedChangeListener((radioGroup, checkedId) -> {
-            RadioButton selected = findViewById(checkedId);
-            if (selected != null) {
-                selectedAnswers[currentQuestionIndex] =
-                        selected.getText().toString();
+        ScrollView optionsScroll = new ScrollView(this);
+        optionsScroll.addView(optionsGroup);
+
+        root.addView(
+                optionsScroll,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        0,
+                        1
+                )
+        );
+
+        // NEXT BUTTON
+
+        TextView nextButton = new TextView(this);
+
+        boolean lastQuestion =
+                currentQuestionIndex
+                        == currentQuestions.length() - 1;
+
+        nextButton.setText(
+                lastQuestion
+                        ? tr("Finish Quiz")
+                        : tr("Next Question")
+        );
+
+        nextButton.setTextColor(Color.WHITE);
+        nextButton.setTextSize(16);
+        nextButton.setTypeface(null, Typeface.BOLD);
+        nextButton.setGravity(Gravity.CENTER);
+        nextButton.setPadding(20, 17, 20, 17);
+
+        nextButton.setBackground(
+                createRoundedBackground(
+                        COLOR_INDIGO,
+                        COLOR_INDIGO,
+                        16
+                )
+        );
+
+        nextButton.setOnClickListener(v -> {
+
+            int selectedId =
+                    optionsGroup.getCheckedRadioButtonId();
+
+            if (selectedId == -1) {
+
+                Toast.makeText(
+                        this,
+                        tr("Please select an answer."),
+                        Toast.LENGTH_SHORT
+                ).show();
+
+                return;
             }
+
+            RadioButton selected =
+                    optionsGroup.findViewById(selectedId);
+
+            selectedAnswers[currentQuestionIndex] =
+                    selected.getText().toString();
+
+            currentQuestionIndex++;
+
+            showQuizQuestions();
         });
-
-        card.addView(group);
-
-        TextView next = new TextView(this);
-        next.setText(currentQuestionIndex ==
-                currentQuestions.length() - 1
-                ? tr("Finish Quiz")
-                : tr("Next Question"));
-
-        next.setTextColor(Color.WHITE);
-        next.setTextSize(17);
-        next.setTypeface(null, Typeface.BOLD);
-        next.setGravity(Gravity.CENTER);
-        next.setPadding(15, 17, 15, 17);
-
-        android.graphics.drawable.GradientDrawable buttonBg =
-                new android.graphics.drawable.GradientDrawable();
-        buttonBg.setColor(Color.rgb(125, 85, 205));
-        buttonBg.setCornerRadius(18);
-        next.setBackground(buttonBg);
 
         LinearLayout.LayoutParams buttonParams =
                 new LinearLayout.LayoutParams(
@@ -1150,1132 +2133,1991 @@ private void renderQuizPage() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                 );
 
-        buttonParams.setMargins(0, 28, 0, 0);
-        card.addView(next, buttonParams);
+        buttonParams.setMargins(0, 15, 0, 5);
 
-        next.setOnClickListener(v -> {
-            if (selectedAnswers[currentQuestionIndex] == null) {
-                Toast.makeText(this,
-                        tr("Please select an answer."),
-                        Toast.LENGTH_SHORT).show();
-                return;
-            }
+        root.addView(nextButton, buttonParams);
 
-            currentQuestionIndex++;
-
-            if (currentQuestionIndex < currentQuestions.length()) {
-                renderQuizPage();
-            } else {
-                showQuizScore();
-            }
-        });
-
-        applyDirection(container);
-        applyDirection(card);
-        applyDirection(title);
-        applyDirection(group);
-
-        setContentView(scroll);
-
-    } catch (Exception e) {
-        Toast.makeText(this,
-                "Quiz error: " + e.getMessage(),
-                Toast.LENGTH_LONG).show();
+        setContentView(root);
     }
-}
-private void showQuizScore() {
 
-int total = currentQuestions.length();
-int score = 0;
+    // ================= QUIZ SCORE =================
 
-JSONArray review = new JSONArray();
-JSONArray mistakes = new JSONArray();
+    private void showQuizScore() {
 
-for (int i = 0; i < total; i++) {
-    try {
-        JSONObject q = currentQuestions.getJSONObject(i);
-        JSONArray options = q.optJSONArray("options");
+        currentScore = 0;
+        quizReview = new JSONArray();
 
-        Object rawAnswer = q.opt("answer");
-        int correct = -1;
-        String correctText = "";
+        for (int i = 0; i < currentQuestions.length(); i++) {
 
-        if (rawAnswer instanceof Number) {
-            correct = ((Number) rawAnswer).intValue();
+            JSONObject question =
+                    currentQuestions.optJSONObject(i);
 
-        } else if (rawAnswer != null) {
-            String answerText = rawAnswer.toString().trim();
+            if (question == null) continue;
+
+            String selected =
+                    selectedAnswers[i] == null
+                            ? ""
+                            : selectedAnswers[i];
+
+            int correctIndex =
+                    getCorrectAnswerIndex(question);
+
+            JSONArray options =
+                    question.optJSONArray("options");
+
+            String correctText = "";
+
+            if (options != null
+                    && correctIndex >= 0
+                    && correctIndex < options.length()) {
+
+                correctText =
+                        options.optString(correctIndex);
+            }
+
+            boolean isCorrect =
+                    selected.equalsIgnoreCase(correctText);
+
+            if (isCorrect) {
+                currentScore++;
+            }
+
+            JSONObject reviewItem = new JSONObject();
 
             try {
-                correct = Integer.parseInt(answerText);
-            } catch (NumberFormatException e) {
-                if (options != null) {
-                    for (int j = 0; j < options.length(); j++) {
-                        if (options.optString(j).trim()
-                                .equalsIgnoreCase(answerText)) {
-                            correct = j;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
 
-        if (options != null && correct >= 0
-                && correct < options.length()) {
-            correctText = options.optString(correct);
-        }
-
-        String selectedText = selectedAnswers[i] == null
-                ? "" : selectedAnswers[i].trim();
-
-        boolean isCorrect = !correctText.isEmpty()
-                && selectedText.equalsIgnoreCase(correctText);
-
-        if (isCorrect) {
-            score++;
-        } else {
-            mistakes.put(q);
-        }
-
-        JSONObject item = new JSONObject();
-        item.put("question", q.optString("question"));
-        item.put("selected", selectedText);
-        item.put("correct", correct);
-        item.put("correctText", correctText);
-        item.put("isCorrect", isCorrect);
-        item.put("options", options);
-
-        review.put(item);
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-}
-
-saveQuizResult(score, total, review);
-
-int finalScore = score;
-
-new AlertDialog.Builder(this)
-        .setTitle(tr("Quiz Completed!"))
-        .setMessage(tr("Your score: ") + finalScore + " / " + total)
-        .setPositiveButton(tr("Finish"),
-                (dialog, which) -> buildHomeScreen())
-        .setNegativeButton(tr("Review mistakes"),
-                (dialog, which) -> showMistakes(mistakes))
-        .setNeutralButton(tr("Review answers"),
-                (dialog, which) ->
-                        showSavedQuizDetails(review, finalScore, total))
-        .show();
-
-}
-private void showMistakes(JSONArray mistakes) {
-
-    if (mistakes == null || mistakes.length() == 0) {
-        new AlertDialog.Builder(this)
-                .setTitle(tr("Great Job!"))
-                .setMessage(tr("You answered all questions correctly!"))
-                .setPositiveButton(tr("OK"), null)
-                .show();
-        return;
-    }
-
-    StringBuilder result = new StringBuilder();
-
-    for (int i = 0; i < mistakes.length(); i++) {
-        JSONObject question = mistakes.optJSONObject(i);
-
-        if (question == null) continue;
-
-        result.append(i + 1)
-                .append(". ")
-                .append(question.optString("question"))
-                .append("\n");
-
-        JSONArray options = question.optJSONArray("options");
-        Object rawAnswer = question.opt("answer");
-
-        String correctText = "";
-
-        if (rawAnswer instanceof Number) {
-            int answer = ((Number) rawAnswer).intValue();
-
-            if (options != null && answer >= 0
-                    && answer < options.length()) {
-                correctText = options.optString(answer);
-            }
-
-        } else if (rawAnswer != null) {
-            String answerText = rawAnswer.toString().trim();
-
-            if (options != null) {
-                try {
-                    int answer = Integer.parseInt(answerText);
-
-                    if (answer >= 0 && answer < options.length()) {
-                        correctText = options.optString(answer);
-                    }
-                } catch (NumberFormatException e) {
-                    for (int j = 0; j < options.length(); j++) {
-                        if (options.optString(j).trim()
-                                .equalsIgnoreCase(answerText)) {
-                            correctText = options.optString(j);
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-
-        result.append(tr("Correct answer: "))
-                .append(correctText.isEmpty()
-                        ? "Not available" : correctText)
-                .append("\n\n");
-    }
-
-ScrollView scroll = new ScrollView(this);
-scroll.setBackgroundColor(cardColor);
-
-TextView text = new TextView(this);
-text.setText(result.toString());
-text.setTextSize(16);
-text.setTextColor(textColor);
-text.setBackgroundColor(cardColor);
-text.setPadding(24, 20, 24, 20);
-applyDirection(text);
-
-scroll.addView(text);
-    new AlertDialog.Builder(this)
-            .setTitle(tr("Review Mistakes"))
-            .setView(scroll)
-            .setPositiveButton(tr("Close"), null)
-            .show();
-}
-    private void saveQuizResult(
-int score,
-int total,
-JSONArray review
-) {
-try {
-JSONArray history = getSavedHistory();
-
-    JSONObject quiz = new JSONObject();
-    quiz.put("score", score);
-    quiz.put("total", total);
-    quiz.put("percentage",
-            total == 0 ? 0 : score * 100 / total);
-    quiz.put("date", System.currentTimeMillis());
-    quiz.put("review", review);
-
-    history.put(quiz);
-    addXP(10 + (score * 5));
-
-    getSharedPreferences(HISTORY_PREFS, MODE_PRIVATE)
-            .edit()
-            .putString(HISTORY_KEY, history.toString())
-            .apply();
-
-} catch (Exception e) {
-    e.printStackTrace();
-}
-
-}
-
-private JSONArray getSavedHistory() {
-try {
-SharedPreferences prefs =
-getSharedPreferences(HISTORY_PREFS, MODE_PRIVATE);
-
-    String saved = prefs.getString(HISTORY_KEY, "[]");
-
-    return new JSONArray(saved);
-
-} catch (Exception e) {
-    e.printStackTrace();
-    return new JSONArray();
-}
-
-}
-
-private void showResults() {
-showHistory();
-}
-private void showHistory() {
-    JSONArray history = getSavedHistory();
-
-    if (history.length() == 0) {
-        new AlertDialog.Builder(this)
-                .setTitle(tr("Quiz History"))
-                .setMessage(tr("No quizzes yet."))
-                .setPositiveButton(tr("OK"), null)
-                .show();
-        return;
-    }
-
-    String[] items = new String[history.length()];
-
-    for (int i = history.length() - 1; i >= 0; i--) {
-        JSONObject quiz = history.optJSONObject(i);
-
-        if (quiz == null) continue;
-
-        int score = quiz.optInt("score", 0);
-        int total = quiz.optInt("total", 0);
-        int percentage = total == 0 ? 0 : score * 100 / total;
-
-        String date = formatProfileDate(
-                quiz.optLong("date", 0)
-        );
-
-        items[history.length() - 1 - i] =
-                tr("Quiz") + " " + (i + 1)
-                        + "  •  " + score + "/" + total
-                        + "  •  " + percentage + "%"
-                        + "\n" + date;
-    }
-
-    new AlertDialog.Builder(this)
-            .setTitle(tr("Quiz History"))
-            .setItems(items, (dialog, which) -> {
-                int index = history.length() - 1 - which;
-                JSONObject selected = history.optJSONObject(index);
-
-                if (selected != null) {
-                    JSONArray review =
-                            selected.optJSONArray("review");
-
-                    showSavedQuizDetails(
-                            review == null ? new JSONArray() : review,
-                            selected.optInt("score", 0),
-                            selected.optInt("total", 0)
-                    );
-                }
-            })
-            .setPositiveButton(tr("Close"), null)
-            .show();
-}
-
-private void showSavedQuizDetails(
-        JSONArray review,
-        int score,
-        int total
-) {
-    if (review == null || review.length() == 0) {
-        new AlertDialog.Builder(this)
-                .setTitle(tr("Quiz Details"))
-                .setMessage(tr("No review data available."))
-                .setPositiveButton(tr("OK"), null)
-                .show();
-        return;
-    }
-
-    StringBuilder details = new StringBuilder();
-
-    details.append(tr("Score"))
-            .append(": ")
-            .append(score)
-            .append("/")
-            .append(total)
-            .append("\n\n");
-
-    for (int i = 0; i < review.length(); i++) {
-        JSONObject item = review.optJSONObject(i);
-        if (item == null) continue;
-
-        details.append(i + 1)
-                .append(". ")
-                .append(item.optString("question"))
-                .append("\n");
-
-        JSONArray options = item.optJSONArray("options");
-        int selected = item.optInt("selected", -1);
-        int correct = item.optInt("correct", -1);
-
-        if (options != null) {
-            for (int j = 0; j < options.length(); j++) {
-                String prefix = "";
-
-                if (j == correct) {
-                    prefix = "✓ ";
-                } else if (j == selected) {
-                    prefix = "✗ ";
-                }
-
-                details.append(prefix)
-                        .append(options.optString(j))
-                        .append("\n");
-            }
-        }
-
-        details.append("\n");
-    }
-
-    ScrollView scroll = new ScrollView(this);
-    scroll.setBackgroundColor(cardColor);
-
-    TextView text = new TextView(this);
-    text.setText(details.toString());
-    text.setTextSize(16);
-    text.setTextColor(textColor);
-    text.setBackgroundColor(cardColor);
-    text.setPadding(24, 20, 24, 20);
-    applyDirection(text);
-
-    scroll.addView(text);
-
-    new AlertDialog.Builder(this)
-            .setTitle(tr("Quiz Review"))
-            .setView(scroll)
-            .setPositiveButton(tr("Close"), null)
-            .show();
-}
-/* ================= PROFILE ================= */
-
-private void showProfile() {
-    getAccessToken(new ProfileTokenCallback() {
-        @Override
-        public void onTokenReceived(String token) {
-            if (token == null || token.isEmpty()) {
-                runOnUiThread(() -> showProfileError(
-                        tr("Please sign in first.")
-                ));
-                return;
-            }
-
-            OkHttpClient client = new OkHttpClient();
-
-            Request request = new Request.Builder()
-                    .url(SUPABASE_URL + "/rest/v1/profiles?select=*")
-                    .addHeader("apikey", SUPABASE_KEY)
-                    .addHeader("Authorization", "Bearer " + token)
-                    .build();
-
-            client.newCall(request).enqueue(new Callback() {
-                @Override
-                public void onFailure(Call call, IOException e) {
-                    runOnUiThread(() ->
-                            showProfileError(e.getMessage()));
-                }
-
-                @Override
-                public void onResponse(Call call, Response response)
-                        throws IOException {
-
-                    String body = response.body() == null
-                            ? ""
-                            : response.body().string();
-
-                    if (!response.isSuccessful()) {
-                        runOnUiThread(() ->
-                                showProfileError(body));
-                        return;
-                    }
-
-                    try {
-                        JSONArray array = new JSONArray(body);
-
-                        JSONObject profile = array.length() > 0
-                                ? array.getJSONObject(0)
-                                : new JSONObject();
-    runOnUiThread(() -> {
-    currentUserId = profile.optString("id", "");
-    displayProfile(profile, token);
-});
-
-                    } catch (Exception e) {
-                        runOnUiThread(() ->
-                                showProfileError(e.getMessage()));
-                    }
-                }
-            });
-        }
-    });
-}
-
-private void displayProfile(JSONObject profile, String token) {
-    LinearLayout layout = new LinearLayout(this);
-    layout.setOrientation(LinearLayout.VERTICAL);
-    layout.setPadding(24, 20, 24, 20);
-
-    EditText nameInput = profileInput(
-            tr("Full Name"),
-            profile.optString("name", "")
-    );
-
-    EditText bioInput = profileInput(
-            tr("About Me"),
-            profile.optString("bio", "")
-    );
-
-    EditText emailInput = profileInput(
-            tr("Email Address"),
-            profile.optString("email", "")
-    );
-ImageView profileRankAvatar = new ImageView(this);
-profileRankAvatar.setImageResource(getRankAvatarResource());
-profileRankAvatar.setLayoutParams(new LinearLayout.LayoutParams(
-        110, 110
-));
-profileRankAvatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-profileRankAvatar.setAdjustViewBounds(true);
-    emailInput.setEnabled(false);
-    TextView profileRank = new TextView(this);
-profileRank.setText(
-        getRankName()
-        + "\n⭐ " + getTotalXP() + " XP"
-+ "\n🏅 Level " + getPlayerLevel()
-);
-profileRank.setTextSize(20);
-profileRank.setTextColor(textColor);
-profileRank.setGravity(Gravity.CENTER);
-profileRank.setPadding(10, 20, 10, 20);
-
-android.widget.ProgressBar profileXPProgress =
-        new android.widget.ProgressBar(
-                this, null,
-                android.R.attr.progressBarStyleHorizontal
-        );
-
-profileXPProgress.setMax(100);
-profileXPProgress.setProgress(getTotalXP() % 100);
-
-layout.addView(profileXPProgress,
-        new LinearLayout.LayoutParams(
-                -1, 12
-        ));
-layout.addView(profileRankAvatar);
-layout.addView(profileRank);
-    TextView nextRankXP = new TextView(this);
-
-int remainingXP = 100 - (getTotalXP() % 100);
-
-nextRankXP.setText(
-        tr("XP remaining for next rank") 
-        + ": " + remainingXP + " XP"
-);
-
-nextRankXP.setTextSize(14);
-nextRankXP.setTextColor(textColor);
-nextRankXP.setGravity(Gravity.CENTER);
-nextRankXP.setPadding(10, 8, 10, 16);
-layout.addView(nextRankXP);
-    layout.addView(profileLabel(tr("Personal Information")));
-    layout.addView(nameInput);
-    layout.addView(bioInput);
-    layout.addView(emailInput);
-
-    layout.addView(profileLabel(tr("Account Information")));
-
-    layout.addView(profileInfoText(
-            tr("Created at: ") +
-                    formatProfileDate(
-                            profile.optString("created_at", "")
-                    )
-    ));
-
-    layout.addView(profileInfoText(
-            tr("Updated at: ") +
-                    formatProfileDate(
-                            profile.optString("updated_at", "")
-                    )
-    ));
-
-    new AlertDialog.Builder(this)
-            .setTitle(tr("My Profile"))
-            .setView(layout)
-            .setPositiveButton(tr("Save Changes"), (dialog, which) -> {
-                saveProfile(
-                        nameInput.getText().toString().trim(),
-                        bioInput.getText().toString().trim(),
-                        token
+                reviewItem.put(
+                        "question",
+                        question.optString("question", "")
                 );
-            })
-            .setNegativeButton(tr("Close"), null)
-            .show();
-}
 
-private TextView profileLabel(String text) {
-    TextView label = new TextView(this);
-    label.setText(text);
-    label.setTextSize(16);
-    label.setTypeface(null, Typeface.BOLD);
-    label.setTextColor(textColor);
-    label.setPadding(0, 18, 0, 10);
-    return label;
-}
+                reviewItem.put(
+                        "options",
+                        options == null
+                                ? new JSONArray()
+                                : options
+                );
 
-private EditText profileInput(String hint, String value) {
-    EditText input = new EditText(this);
+                reviewItem.put(
+                        "selected",
+                        selected
+                );
 
-    input.setHint(hint);
-    input.setText(value);
-    input.setTextSize(15);
-    input.setTextColor(textColor);
-    input.setHintTextColor(Color.GRAY);
-    input.setPadding(14, 10, 14, 10);
+                reviewItem.put(
+                        "correct",
+                        correctIndex
+                );
 
-    LinearLayout.LayoutParams params =
-            new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
+                reviewItem.put(
+                        "correct_text",
+                        correctText
+                );
+
+                reviewItem.put(
+                        "is_correct",
+                        isCorrect
+                );
+
+                reviewItem.put(
+                        "explanation",
+                        question.optString("explanation", "")
+                );
+
+                quizReview.put(reviewItem);
+
+            } catch (Exception ignored) {}
+        }
+
+        saveQuizResult();
+
+        showScoreScreen();
+    }
+
+    // ================= FIND CORRECT ANSWER =================
+
+    private int getCorrectAnswerIndex(
+            JSONObject question
+    ) {
+
+        Object answer =
+                question.opt("answer");
+
+        JSONArray options =
+                question.optJSONArray("options");
+
+        if (answer == null || options == null) {
+            return -1;
+        }
+
+        if (answer instanceof Number) {
+
+            int index =
+                    ((Number) answer).intValue();
+
+            if (index >= 0 && index < options.length()) {
+                return index;
+            }
+
+            if (index > 0 && index <= options.length()) {
+                return index - 1;
+            }
+
+            return -1;
+        }
+
+        String answerText = String.valueOf(answer).trim();
+
+        // Support answers such as A, B, C, D.
+
+        if (answerText.matches("(?i)^[A-Z]$")) {
+
+            int index =
+                    Character.toUpperCase(
+                            answerText.charAt(0)
+                    ) - 'A';
+
+            if (index >= 0 && index < options.length()) {
+                return index;
+            }
+        }
+
+        // Support numeric answers stored as strings.
+
+        try {
+
+            int index = Integer.parseInt(answerText);
+
+            if (index >= 0 && index < options.length()) {
+                return index;
+            }
+
+            if (index > 0 && index <= options.length()) {
+                return index - 1;
+            }
+
+        } catch (Exception ignored) {}
+
+        // Support answers stored as option text.
+
+        for (int i = 0; i < options.length(); i++) {
+
+            if (options.optString(i)
+                    .equalsIgnoreCase(answerText)) {
+
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    // ================= SAVE QUIZ RESULT =================
+
+    private void saveQuizResult() {
+
+        JSONArray history = getSavedHistory();
+
+        JSONObject result = new JSONObject();
+
+        try {
+
+            int total = currentQuestions.length();
+
+            int percentage =
+                    total == 0
+                            ? 0
+                            : currentScore * 100 / total;
+
+            result.put("score", currentScore);
+            result.put("total", total);
+            result.put("percentage", percentage);
+            result.put("date", System.currentTimeMillis());
+
+            result.put(
+                    "difficulty",
+                    currentDifficulty
             );
 
-    params.setMargins(0, 5, 0, 10);
-    input.setLayoutParams(params);
+            result.put(
+                    "kind",
+                    currentQuizKind
+            );
 
-    return input;
-}
+            result.put(
+                    "review",
+                    quizReview
+            );
 
-private TextView profileInfoText(String text) {
-    TextView view = new TextView(this);
-    view.setText(text);
-    view.setTextSize(13);
-    view.setTextColor(textColor);
-    view.setPadding(0, 8, 0, 8);
-    return view;
-}
+            history.put(result);
 
-private String formatProfileDate(String value) {
-    try {
-        if (value == null || value.isEmpty()) {
+            getSharedPreferences(
+                    HISTORY_PREFS,
+                    MODE_PRIVATE
+            ).edit()
+                    .putString(
+                            HISTORY_KEY,
+                            history.toString()
+                    )
+                    .apply();
+
+            int earnedXP =
+                    10 + (currentScore * 5);
+
+            addXP(earnedXP);
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+        }
+    }
+
+    // ================= SCORE SCREEN =================
+
+    private void showScoreScreen() {
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        root.setPadding(25, 30, 25, 30);
+        root.setBackgroundColor(backgroundColor);
+
+        TextView trophy = new TextView(this);
+        trophy.setText("🏆");
+        trophy.setTextSize(65);
+        trophy.setGravity(Gravity.CENTER);
+
+        root.addView(trophy);
+
+        TextView title = new TextView(this);
+        title.setText(tr("Quiz Completed!"));
+        title.setTextSize(26);
+        title.setTextColor(textColor);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 20, 0, 10);
+
+        root.addView(title);
+
+        int total = currentQuestions.length();
+
+        int percentage =
+                total == 0
+                        ? 0
+                        : currentScore * 100 / total;
+
+        TextView score = new TextView(this);
+
+        score.setText(
+                currentScore + " / " + total
+        );
+
+        score.setTextSize(42);
+        score.setTextColor(COLOR_INDIGO);
+        score.setTypeface(null, Typeface.BOLD);
+        score.setGravity(Gravity.CENTER);
+        score.setPadding(0, 15, 0, 5);
+
+        root.addView(score);
+
+        TextView percentageText = new TextView(this);
+
+        percentageText.setText(
+                percentage + "%"
+        );
+
+        percentageText.setTextSize(23);
+        percentageText.setTextColor(COLOR_GOLD);
+        percentageText.setTypeface(null, Typeface.BOLD);
+        percentageText.setGravity(Gravity.CENTER);
+
+        root.addView(percentageText);
+
+        TextView xp = new TextView(this);
+
+        xp.setText(
+                "⭐ " + (10 + currentScore * 5) + " XP"
+        );
+
+        xp.setTextSize(19);
+        xp.setTextColor(COLOR_GOLD);
+        xp.setGravity(Gravity.CENTER);
+        xp.setPadding(0, 15, 0, 25);
+
+        root.addView(xp);
+
+        TextView rank = new TextView(this);
+
+        rank.setText(
+                getRankName()
+                        + " • LEVEL "
+                        + getPlayerLevel()
+        );
+
+        rank.setTextSize(16);
+        rank.setTextColor(textColor);
+        rank.setGravity(Gravity.CENTER);
+
+        root.addView(rank);
+
+        TextView reviewButton = createPrimaryButton(
+                tr("Review answers")
+        );
+
+        reviewButton.setOnClickListener(
+                v -> showMistakes(quizReview)
+        );
+
+        LinearLayout.LayoutParams reviewParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        reviewParams.setMargins(0, 30, 0, 10);
+
+        root.addView(reviewButton, reviewParams);
+
+        TextView homeButton = createSecondaryButton(
+                tr("Home")
+        );
+
+        homeButton.setOnClickListener(
+                v -> buildHomeScreen()
+        );
+
+        root.addView(
+                homeButton,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+        );
+
+        setContentView(root);
+    }
+
+    // ================= BUTTON HELPERS =================
+
+    private TextView createPrimaryButton(String text) {
+
+        TextView button = new TextView(this);
+
+        button.setText(text);
+        button.setTextColor(Color.WHITE);
+        button.setTextSize(16);
+        button.setTypeface(null, Typeface.BOLD);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(18, 17, 18, 17);
+
+        button.setBackground(
+                createRoundedBackground(
+                        COLOR_INDIGO,
+                        COLOR_INDIGO,
+                        16
+                )
+        );
+
+        return button;
+    }
+
+    private TextView createSecondaryButton(String text) {
+
+        TextView button = new TextView(this);
+
+        button.setText(text);
+        button.setTextColor(textColor);
+        button.setTextSize(16);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(18, 17, 18, 17);
+
+        button.setBackground(
+                createRoundedBackground(
+                        cardColor,
+                        darkMode
+                                ? Color.rgb(71, 85, 105)
+                                : Color.rgb(203, 213, 225),
+                        16
+                )
+        );
+
+        return button;
+    }
+
+    // ================= QUIZ HISTORY DATA =================
+
+    private JSONArray getSavedHistory() {
+
+        String saved = getSharedPreferences(
+                HISTORY_PREFS,
+                MODE_PRIVATE
+        ).getString(
+                HISTORY_KEY,
+                "[]"
+        );
+
+        try {
+
+            return new JSONArray(saved);
+
+        } catch (Exception e) {
+
+            return new JSONArray();
+        }
+    }
+
+    // ================= RESULTS =================
+
+    private void showResults() {
+
+        JSONArray history = getSavedHistory();
+
+        LinearLayout root = createPageRoot();
+
+        addPageHeader(
+                root,
+                tr("📈 My Results")
+        );
+
+        int totalQuizzes = history.length();
+        int totalCorrect = 0;
+        int totalQuestions = 0;
+        int best = 0;
+
+        for (int i = 0; i < history.length(); i++) {
+
+            JSONObject item =
+                    history.optJSONObject(i);
+
+            if (item == null) continue;
+
+            totalCorrect += item.optInt("score", 0);
+            totalQuestions += item.optInt("total", 0);
+
+            best = Math.max(
+                    best,
+                    item.optInt("percentage", 0)
+            );
+        }
+
+        int accuracy =
+                totalQuestions == 0
+                        ? 0
+                        : totalCorrect * 100 / totalQuestions;
+
+        addResultRow(
+                root,
+                "📝",
+                tr("Quizzes"),
+                String.valueOf(totalQuizzes)
+        );
+
+        addResultRow(
+                root,
+                "🎯",
+                tr("Accuracy"),
+                accuracy + "%"
+        );
+
+        addResultRow(
+                root,
+                "🏆",
+                tr("Best score"),
+                best + "%"
+        );
+
+        addResultRow(
+                root,
+                "⭐",
+                "Total XP",
+                getTotalXP() + " XP"
+        );
+
+        TextView historyButton =
+                createPrimaryButton(
+                        tr("Quiz History")
+                );
+
+        historyButton.setOnClickListener(
+                v -> showHistory()
+        );
+
+        root.addView(
+                historyButton,
+                pageButtonParams()
+        );
+
+        setContentView(root);
+    }
+
+    private void addResultRow(
+            LinearLayout root,
+            String icon,
+            String label,
+            String value
+    ) {
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(18, 20, 18, 20);
+
+        card.setBackground(
+                createRoundedBackground(
+                        cardColor,
+                        darkMode
+                                ? Color.rgb(71, 85, 105)
+                                : Color.rgb(226, 232, 240),
+                        17
+                )
+        );
+
+        TextView iconView = new TextView(this);
+        iconView.setText(icon);
+        iconView.setTextSize(25);
+
+        card.addView(iconView);
+
+        TextView labelView = new TextView(this);
+        labelView.setText(label);
+        labelView.setTextSize(15);
+        labelView.setTextColor(textColor);
+        labelView.setPadding(15, 0, 10, 0);
+
+        card.addView(
+                labelView,
+                new LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1
+                )
+        );
+
+        TextView valueView = new TextView(this);
+        valueView.setText(value);
+        valueView.setTextSize(17);
+        valueView.setTextColor(COLOR_INDIGO);
+        valueView.setTypeface(null, Typeface.BOLD);
+
+        card.addView(valueView);
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        params.setMargins(0, 0, 0, 12);
+
+        root.addView(card, params);
+    }
+
+    // ================= HISTORY SCREEN =================
+
+    private void showHistory() {
+
+        JSONArray history = getSavedHistory();
+
+        LinearLayout root = createPageRoot();
+
+        addPageHeader(
+                root,
+                tr("📜 Quiz History")
+        );
+
+        if (history.length() == 0) {
+
+            TextView empty = new TextView(this);
+
+            empty.setText(
+                    tr("No quizzes yet.")
+            );
+
+            empty.setTextColor(secondaryTextColor);
+            empty.setTextSize(16);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(15, 50, 15, 50);
+
+            root.addView(empty);
+
+        } else {
+
+            for (int i = history.length() - 1; i >= 0; i--) {
+
+                JSONObject item =
+                        history.optJSONObject(i);
+
+                if (item == null) continue;
+
+                final int index = i;
+
+                int score =
+                        item.optInt("score", 0);
+
+                int total =
+                        item.optInt("total", 0);
+
+                int percentage =
+                        item.optInt("percentage", 0);
+
+                LinearLayout card =
+                        new LinearLayout(this);
+
+                card.setOrientation(
+                        LinearLayout.VERTICAL
+                );
+
+                card.setPadding(18, 18, 18, 18);
+
+                card.setBackground(
+                        createRoundedBackground(
+                                cardColor,
+                                darkMode
+                                        ? Color.rgb(71, 85, 105)
+                                        : Color.rgb(226, 232, 240),
+                                18
+                        )
+                );
+
+                TextView title = new TextView(this);
+
+                title.setText(
+                        tr("Quiz") + " "
+                                + (index + 1)
+                );
+
+                title.setTextColor(textColor);
+                title.setTextSize(17);
+                title.setTypeface(null, Typeface.BOLD);
+
+                card.addView(title);
+
+                TextView scoreText = new TextView(this);
+
+                scoreText.setText(
+                        score + " / " + total
+                                + "   •   " + percentage + "%"
+                );
+
+                scoreText.setTextColor(COLOR_INDIGO);
+                scoreText.setTextSize(15);
+                scoreText.setPadding(0, 8, 0, 5);
+
+                card.addView(scoreText);
+
+                TextView date = new TextView(this);
+
+                date.setText(
+                        formatProfileDate(
+                                item.optLong("date", 0)
+                        )
+                );
+
+                date.setTextColor(secondaryTextColor);
+                date.setTextSize(12);
+
+                card.addView(date);
+
+                card.setOnClickListener(
+                        v -> showSavedQuizDetails(index)
+                );
+
+                LinearLayout.LayoutParams params =
+                        new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                        );
+
+                params.setMargins(0, 0, 0, 12);
+
+                root.addView(card, params);
+            }
+        }
+
+        setContentView(root);
+    }
+
+    // ================= SAVED QUIZ DETAILS =================
+
+    private void showSavedQuizDetails(int index) {
+
+        JSONArray history = getSavedHistory();
+
+        JSONObject item =
+                history.optJSONObject(index);
+
+        if (item == null) return;
+
+        JSONArray review =
+                item.optJSONArray("review");
+
+        if (review == null || review.length() == 0) {
+
+            Toast.makeText(
+                    this,
+                    tr("No review data available."),
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        showMistakes(review);
+    }
+
+    // ================= REVIEW ANSWERS =================
+
+    private void showMistakes(JSONArray review) {
+
+        if (review == null || review.length() == 0) {
+
+            Toast.makeText(
+                    this,
+                    tr("No review data available."),
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        LinearLayout root = createPageRoot();
+
+        addPageHeader(
+                root,
+                tr("Review Mistakes")
+        );
+
+        for (int i = 0; i < review.length(); i++) {
+
+            JSONObject item =
+                    review.optJSONObject(i);
+
+            if (item == null) continue;
+
+            LinearLayout card =
+                    new LinearLayout(this);
+
+            card.setOrientation(
+                    LinearLayout.VERTICAL
+            );
+
+            card.setPadding(18, 18, 18, 18);
+
+            card.setBackground(
+                    createRoundedBackground(
+                            cardColor,
+                            darkMode
+                                    ? Color.rgb(71, 85, 105)
+                                    : Color.rgb(226, 232, 240),
+                            18
+                    )
+            );
+
+            TextView question = new TextView(this);
+
+            question.setText(
+                    (i + 1) + ". "
+                            + item.optString("question", "")
+            );
+
+            question.setTextColor(textColor);
+            question.setTextSize(16);
+            question.setTypeface(null, Typeface.BOLD);
+
+            applyDirection(question);
+
+            card.addView(question);
+
+            String selectedText =
+                    item.optString("selected", "");
+
+            int correct =
+                    item.optInt("correct", -1);
+
+            JSONArray options =
+                    item.optJSONArray("options");
+
+            if (options != null) {
+
+                for (int j = 0; j < options.length(); j++) {
+
+                    String optionText =
+                            options.optString(j);
+
+                    String prefix = "• ";
+                    int optionColor = secondaryTextColor;
+
+                    if (j == correct) {
+
+                        prefix = "✓ ";
+                        optionColor = COLOR_SUCCESS;
+
+                    } else if (
+                            optionText.equalsIgnoreCase(selectedText)
+                    ) {
+
+                        prefix = "✗ ";
+                        optionColor = Color.rgb(220, 38, 38);
+                    }
+
+                    TextView option = new TextView(this);
+
+                    option.setText(
+                            prefix + optionText
+                    );
+
+                    option.setTextColor(optionColor);
+                    option.setTextSize(14);
+                    option.setPadding(0, 8, 0, 0);
+
+                    applyDirection(option);
+
+                    card.addView(option);
+                }
+            }
+
+            boolean isCorrect =
+                    item.optBoolean("is_correct", false);
+
+            TextView status = new TextView(this);
+
+            status.setText(
+                    isCorrect
+                            ? "✓ " + tr("Correct answer:")
+                            : "✗ " + tr("Correct answer:")
+            );
+
+            status.setTextColor(
+                    isCorrect
+                            ? COLOR_SUCCESS
+                            : Color.rgb(220, 38, 38)
+            );
+
+            status.setTextSize(14);
+            status.setTypeface(null, Typeface.BOLD);
+            status.setPadding(0, 15, 0, 5);
+
+            card.addView(status);
+
+            String explanation =
+                    item.optString("explanation", "");
+
+            if (!explanation.isEmpty()) {
+
+                TextView explanationView =
+                        new TextView(this);
+
+                explanationView.setText(
+                        explanation
+                );
+
+                explanationView.setTextColor(
+                        secondaryTextColor
+                );
+
+                explanationView.setTextSize(13);
+                explanationView.setPadding(0, 8, 0, 0);
+
+                applyDirection(explanationView);
+
+                card.addView(explanationView);
+            }
+
+            LinearLayout.LayoutParams params =
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                    );
+
+            params.setMargins(0, 0, 0, 13);
+
+            root.addView(card, params);
+        }
+
+        TextView backButton =
+                createPrimaryButton(tr("Home"));
+
+        backButton.setOnClickListener(
+                v -> buildHomeScreen()
+        );
+
+        root.addView(
+                backButton,
+                pageButtonParams()
+        );
+
+        setContentView(root);
+    }
+
+    // ================= COMMON PAGE HELPERS =================
+
+    private LinearLayout createPageRoot() {
+
+        LinearLayout root = new LinearLayout(this);
+
+        root.setOrientation(
+                LinearLayout.VERTICAL
+        );
+
+        root.setPadding(20, 20, 20, 25);
+        root.setBackgroundColor(backgroundColor);
+
+        ScrollView scroll = new ScrollView(this);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(
+                LinearLayout.VERTICAL
+        );
+
+        content.setPadding(0, 0, 0, 15);
+
+        scroll.addView(content);
+
+        root.addView(
+                scroll,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        0,
+                        1
+                )
+        );
+
+        // The root stores the content layout as its first child.
+        return root;
+    }
+
+    private void addPageHeader(
+            LinearLayout root,
+            String title
+    ) {
+
+        TextView heading = new TextView(this);
+
+        heading.setText(title);
+        heading.setTextSize(23);
+        heading.setTextColor(textColor);
+        heading.setTypeface(null, Typeface.BOLD);
+        heading.setPadding(0, 10, 0, 25);
+
+        applyDirection(heading);
+
+        root.addView(heading);
+    }
+
+    private LinearLayout.LayoutParams pageButtonParams() {
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        params.setMargins(0, 15, 0, 5);
+
+        return params;
+    }
+
+    // ================= DATE FORMAT =================
+
+    private String formatProfileDate(long timestamp) {
+
+        if (timestamp <= 0) {
             return tr("Not available");
         }
 
-        long timestamp;
-
         try {
-            timestamp = Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            SimpleDateFormat inputFormat =
+
+            SimpleDateFormat format =
                     new SimpleDateFormat(
-                            "yyyy-MM-dd'T'HH:mm:ss",
-                            Locale.US
+                            "dd MMM yyyy • hh:mm a",
+                            Locale.getDefault()
                     );
 
-            Date date = inputFormat.parse(
-                    value.replace("Z", "")
+            return format.format(
+                    new Date(timestamp)
             );
 
-            if (date == null) return value;
+        } catch (Exception e) {
 
-            timestamp = date.getTime();
+            return tr("Not available");
         }
-
-        return new SimpleDateFormat(
-                "yyyy-MM-dd HH:mm",
-                Locale.getDefault()
-        ).format(new Date(timestamp));
-
-    } catch (Exception e) {
-        return value;
-    }
-}
-
-private String formatProfileDate(long timestamp) {
-    if (timestamp <= 0) {
-        return tr("Not available");
     }
 
-    return new SimpleDateFormat(
-            "yyyy-MM-dd HH:mm",
-            Locale.getDefault()
-    ).format(new Date(timestamp));
-}
+        // =====================================================
+    // PART 3: PROFILE - SUPABASE - SIDEBAR - SETTINGS
+    // =====================================================
 
-private void saveProfile(String name, String bio, String token) {
-    if (currentUserId.isEmpty()) {
-    showProfileError("User ID not found. Please reopen Profile.");
-    return;
+    // ================= CORRECTED PAGE ROOT =================
+
+    private LinearLayout createPageRoot() {
+
+        LinearLayout root = new LinearLayout(this);
+
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(20, 20, 20, 25);
+        root.setBackgroundColor(backgroundColor);
+
+        return root;
     }
-    try {
-        JSONObject data = new JSONObject();
-        data.put("name", name);
-        data.put("bio", bio);
-        data.put("updated_at",
-                new SimpleDateFormat(
-                        "yyyy-MM-dd'T'HH:mm:ss'Z'",
-                        Locale.US
-                ).format(new Date()));
 
-        OkHttpClient client = new OkHttpClient();
+    // ================= SIDEBAR =================
 
-        RequestBody body = RequestBody.create(
-                data.toString(),
-                MediaType.parse("application/json")
+    private void showSidebar() {
+
+        Dialog dialog = new Dialog(this);
+
+        LinearLayout sidebar = new LinearLayout(this);
+        sidebar.setOrientation(LinearLayout.VERTICAL);
+        sidebar.setPadding(22, 25, 22, 25);
+        sidebar.setBackgroundColor(cardColor);
+
+        // HEADER
+
+        TextView logo = new TextView(this);
+        logo.setText("⚔️ EXAMIFY AI");
+        logo.setTextSize(23);
+        logo.setTextColor(textColor);
+        logo.setTypeface(null, Typeface.BOLD);
+        logo.setPadding(0, 10, 0, 25);
+
+        sidebar.addView(logo);
+
+        TextView rank = new TextView(this);
+        rank.setText(
+                "⭐ " + getRankName()
+                        + "\nLEVEL " + getPlayerLevel()
+                        + "  •  " + getTotalXP() + " XP"
         );
 
+        rank.setTextColor(COLOR_GOLD);
+        rank.setTextSize(15);
+        rank.setTypeface(null, Typeface.BOLD);
+        rank.setPadding(0, 10, 0, 25);
+
+        sidebar.addView(rank);
+
+        addSidebarItem(
+                sidebar,
+                "🏠",
+                tr("Home"),
+                () -> {
+                    dialog.dismiss();
+                    buildHomeScreen();
+                }
+        );
+
+        addSidebarItem(
+                sidebar,
+                "👤",
+                tr("Profile"),
+                () -> {
+                    dialog.dismiss();
+                    showProfile();
+                }
+        );
+
+        addSidebarItem(
+                sidebar,
+                "📈",
+                tr("My Results"),
+                () -> {
+                    dialog.dismiss();
+                    showResults();
+                }
+        );
+
+        addSidebarItem(
+                sidebar,
+                "📜",
+                tr("Quiz History"),
+                () -> {
+                    dialog.dismiss();
+                    showHistory();
+                }
+        );
+
+        addSidebarItem(
+                sidebar,
+                "⚙️",
+                tr("Settings"),
+                () -> {
+                    dialog.dismiss();
+                    showAppSettings();
+                }
+        );
+
+        addSidebarItem(
+                sidebar,
+                "🌙",
+                darkMode
+                        ? tr("Light Mode")
+                        : tr("Dark Mode"),
+                () -> {
+                    dialog.dismiss();
+                    toggleTheme();
+                }
+        );
+
+        addSidebarItem(
+                sidebar,
+                "🌐",
+                tr("Language"),
+                () -> {
+                    dialog.dismiss();
+                    toggleLanguage();
+                }
+        );
+
+        addSidebarItem(
+                sidebar,
+                "🚪",
+                arabicMode ? "تسجيل الخروج" : "Logout",
+                () -> {
+                    dialog.dismiss();
+                    confirmLogout();
+                }
+        );
+
+        TextView footer = new TextView(this);
+
+        footer.setText(
+                "LEARN. CHALLENGE. LEVEL UP."
+        );
+
+        footer.setTextColor(secondaryTextColor);
+        footer.setTextSize(10);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, 30, 0, 10);
+
+        sidebar.addView(
+                footer,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+        );
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(sidebar);
+
+        dialog.setContentView(scroll);
+
+        Window window = dialog.getWindow();
+
+        if (window != null) {
+
+            window.setBackgroundDrawableResource(
+                    android.R.color.transparent
+            );
+
+            window.setLayout(
+                    (int) (getResources()
+                            .getDisplayMetrics().widthPixels * 0.85),
+                    WindowManager.LayoutParams.MATCH_PARENT
+            );
+
+            window.setGravity(
+                    arabicMode
+                            ? Gravity.RIGHT
+                            : Gravity.LEFT
+            );
+        }
+
+        dialog.show();
+
+        if (window != null) {
+
+            window.setLayout(
+                    (int) (getResources()
+                            .getDisplayMetrics().widthPixels * 0.85),
+                    WindowManager.LayoutParams.MATCH_PARENT
+            );
+        }
+    }
+
+    // ================= SIDEBAR ITEM =================
+
+    private void addSidebarItem(
+            LinearLayout sidebar,
+            String icon,
+            String title,
+            Runnable action
+    ) {
+
+        LinearLayout item = new LinearLayout(this);
+
+        item.setOrientation(LinearLayout.HORIZONTAL);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(15, 16, 15, 16);
+
+        item.setBackground(
+                createRoundedBackground(
+                        cardColor,
+                        darkMode
+                                ? Color.rgb(71, 85, 105)
+                                : Color.rgb(226, 232, 240),
+                        14
+                )
+        );
+
+        TextView iconView = new TextView(this);
+        iconView.setText(icon);
+        iconView.setTextSize(21);
+
+        item.addView(iconView);
+
+        TextView titleView = new TextView(this);
+        titleView.setText(title);
+        titleView.setTextColor(textColor);
+        titleView.setTextSize(15);
+        titleView.setPadding(15, 0, 0, 0);
+
+        applyDirection(titleView);
+
+        item.addView(titleView);
+
+        item.setOnClickListener(v -> action.run());
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        params.setMargins(0, 0, 0, 10);
+
+        sidebar.addView(item, params);
+    }
+
+    // ================= PROFILE =================
+
+    private void showProfile() {
+
+        String token = getAccessToken();
+
+        if (token == null || token.isEmpty()) {
+
+            Toast.makeText(
+                    this,
+                    tr("Please sign in first."),
+                    Toast.LENGTH_LONG
+            ).show();
+
+            return;
+        }
+
+        LinearLayout root = createPageRoot();
+
+        addPageHeader(
+                root,
+                tr("👤 My Profile")
+        );
+
+        TextView loading = new TextView(this);
+
+        loading.setText(
+                arabicMode
+                        ? "جارٍ تحميل الملف الشخصي..."
+                        : "Loading profile..."
+        );
+
+        loading.setTextColor(secondaryTextColor);
+        loading.setTextSize(15);
+
+        root.addView(loading);
+
+        setContentView(root);
+
         Request request = new Request.Builder()
-                .url(SUPABASE_URL + "/rest/v1/profiles?id=eq." + currentUserId)
+                .url(PROFILES_URL + "?select=*")
                 .addHeader("apikey", SUPABASE_KEY)
                 .addHeader("Authorization", "Bearer " + token)
-                .addHeader("Content-Type", "application/json")
-                .addHeader("Prefer", "return=representation")
-                .patch(body)
+                .addHeader("Accept", "application/json")
                 .build();
 
         client.newCall(request).enqueue(new Callback() {
+
             @Override
-            public void onFailure(Call call, IOException e) {
-                runOnUiThread(() ->
-                        showProfileError(e.getMessage()));
+            public void onFailure(
+                    Call call,
+                    IOException e
+            ) {
+
+                runOnUiThread(() -> {
+
+                    Toast.makeText(
+                            NativeHomeActivity.this,
+                            e.getMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
             }
 
             @Override
-            public void onResponse(Call call, Response response)
-                    throws IOException {
+            public void onResponse(
+                    Call call,
+                    Response response
+            ) throws IOException {
 
-                String result = response.body() == null
-                        ? ""
-                        : response.body().string();
+                String responseText =
+                        response.body() != null
+                                ? response.body().string()
+                                : "";
 
-                if (response.isSuccessful()) {
-                    runOnUiThread(() -> {
+                runOnUiThread(() -> {
+
+                    try {
+
+                        if (!response.isSuccessful()) {
+
+                            Toast.makeText(
+                                    NativeHomeActivity.this,
+                                    responseText,
+                                    Toast.LENGTH_LONG
+                            ).show();
+
+                            return;
+                        }
+
+                        JSONArray profiles =
+                                new JSONArray(responseText);
+
+                        JSONObject profile =
+                                profiles.length() > 0
+                                        ? profiles.getJSONObject(0)
+                                        : new JSONObject();
+
+                        displayProfile(profile);
+
+                    } catch (Exception e) {
+
                         Toast.makeText(
-                                thisActivity(),
-                                tr("Profile updated successfully"),
-                                Toast.LENGTH_SHORT
+                                NativeHomeActivity.this,
+                                e.getMessage(),
+                                Toast.LENGTH_LONG
                         ).show();
-
-                        showProfile();
-                    });
-                } else {
-                    runOnUiThread(() ->
-                            showProfileError(result));
-                }
+                    }
+                });
             }
         });
-
-    } catch (Exception e) {
-        showProfileError(e.getMessage());
-    }
-}
-
-private Activity thisActivity() {
-    return this;
-}
-
-private void getAccessToken(ProfileTokenCallback callback) {
-    SharedPreferences prefs =
-            getSharedPreferences("ExamifySession", MODE_PRIVATE);
-
-    String refreshToken = prefs.getString("refresh_token", "");
-
-    if (refreshToken.isEmpty()) {
-        callback.onTokenReceived("");
-        return;
     }
 
-    try {
-        JSONObject data = new JSONObject();
-        data.put("refresh_token", refreshToken);
+    // ================= DISPLAY PROFILE =================
 
-        RequestBody body = RequestBody.create(
-                data.toString(),
-                JSON_MEDIA_TYPE
+    private void displayProfile(JSONObject profile) {
+
+        LinearLayout root = createPageRoot();
+
+        addPageHeader(
+                root,
+                tr("👤 My Profile")
         );
 
-        Request request = new Request.Builder()
-                .url(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token")
-                .addHeader("apikey", SUPABASE_KEY)
-                .addHeader("Content-Type", "application/json")
-                .post(body)
-                .build();
+        // RANK CARD
 
-        client.newCall(request).enqueue(new Callback() {
-            @Override
-            public void onFailure(Call call, IOException e) {
-                callback.onTokenReceived("");
-            }
+        LinearLayout rankCard = new LinearLayout(this);
 
-            @Override
-            public void onResponse(Call call, Response response)
-                    throws IOException {
+        rankCard.setOrientation(LinearLayout.VERTICAL);
+        rankCard.setGravity(Gravity.CENTER);
+        rankCard.setPadding(20, 20, 20, 20);
 
-                String responseBody = response.body() == null
-                        ? ""
-                        : response.body().string();
+        rankCard.setBackground(
+                createRoundedBackground(
+                        COLOR_NAVY,
+                        COLOR_NAVY,
+                        20
+                )
+        );
 
-                if (!response.isSuccessful()) {
-                    callback.onTokenReceived("");
-                    return;
-                }
+        ImageView avatar = new ImageView(this);
 
-                try {
-                    JSONObject result = new JSONObject(responseBody);
+        avatar.setImageResource(
+                getRankAvatarResource()
+        );
 
-                    String newAccessToken =
-                            result.optString("access_token", "");
+        avatar.setLayoutParams(
+                new LinearLayout.LayoutParams(100, 100)
+        );
 
-                    String newRefreshToken =
-                            result.optString("refresh_token", "");
+        avatar.setScaleType(
+                ImageView.ScaleType.FIT_CENTER
+        );
 
-                    if (newAccessToken.isEmpty()) {
-                        callback.onTokenReceived("");
-                        return;
-                    }
+        rankCard.addView(avatar);
 
-                    SharedPreferences session =
-                            getSharedPreferences(
-                                    "ExamifySession", MODE_PRIVATE);
+        TextView rankName = new TextView(this);
 
-                    session.edit()
-                            .putString("access_token", newAccessToken)
-                            .putString(
-                                    "refresh_token",
-                                    newRefreshToken.isEmpty()
-                                            ? refreshToken
-                                            : newRefreshToken
-                            )
-                            .apply();
+        rankName.setText(getRankName());
+        rankName.setTextColor(Color.WHITE);
+        rankName.setTextSize(20);
+        rankName.setTypeface(null, Typeface.BOLD);
+        rankName.setGravity(Gravity.CENTER);
+        rankName.setPadding(0, 10, 0, 5);
 
-                    callback.onTokenReceived(newAccessToken);
+        rankCard.addView(rankName);
 
-                } catch (Exception e) {
-                    callback.onTokenReceived("");
-                }
-            }
+        TextView xp = new TextView(this);
+
+        xp.setText(
+                "LEVEL " + getPlayerLevel()
+                        + "  •  " + getTotalXP() + " XP"
+        );
+
+        xp.setTextColor(COLOR_GOLD);
+        xp.setTextSize(15);
+        xp.setGravity(Gravity.CENTER);
+
+        rankCard.addView(xp);
+
+        root.addView(
+                rankCard,
+                pageButtonParams()
+        );
+
+        // PROFILE FIELDS
+
+        EditText nameInput = createProfileField(
+                tr("Full Name"),
+                profile.optString("name", "")
+        );
+
+        EditText bioInput = createProfileField(
+                tr("About Me"),
+                profile.optString("bio", "")
+        );
+
+        EditText emailInput = createProfileField(
+                tr("Email Address"),
+                profile.optString("email", "")
+        );
+
+        emailInput.setEnabled(false);
+
+        addProfileField(
+                root,
+                tr("Full Name"),
+                nameInput
+        );
+
+        addProfileField(
+                root,
+                tr("About Me"),
+                bioInput
+        );
+
+        addProfileField(
+                root,
+                tr("Email Address"),
+                emailInput
+        );
+
+        TextView created = new TextView(this);
+
+        created.setText(
+                tr("Created at: ")
+                        + profile.optString(
+                                "created_at",
+                                tr("Not available")
+                        )
+        );
+
+        created.setTextColor(secondaryTextColor);
+        created.setTextSize(12);
+        created.setPadding(0, 15, 0, 8);
+
+        root.addView(created);
+
+        TextView updated = new TextView(this);
+
+        updated.setText(
+                tr("Updated at: ")
+                        + profile.optString(
+                                "updated_at",
+                                tr("Not available")
+                        )
+        );
+
+        updated.setTextColor(secondaryTextColor);
+        updated.setTextSize(12);
+
+        root.addView(updated);
+
+        TextView save = createPrimaryButton(
+                tr("Save Changes")
+        );
+
+        save.setOnClickListener(v -> {
+
+            saveProfile(
+                    nameInput.getText().toString().trim(),
+                    bioInput.getText().toString().trim()
+            );
         });
 
-    } catch (Exception e) {
-        callback.onTokenReceived("");
+        root.addView(
+                save,
+                pageButtonParams()
+        );
+
+        TextView back = createSecondaryButton(
+                tr("Home")
+        );
+
+        back.setOnClickListener(
+                v -> buildHomeScreen()
+        );
+
+        root.addView(
+                back,
+                pageButtonParams()
+        );
+
+        setContentView(root);
     }
-}
 
-private void showProfileError(String message) {
-    new AlertDialog.Builder(this)
-            .setTitle(tr("Profile Error"))
-            .setMessage(message == null ? tr("Unknown error") : message)
-            .setPositiveButton(tr("OK"), null)
-            .show();
-}
+    // ================= PROFILE FIELD =================
 
-interface ProfileTokenCallback {
-    void onTokenReceived(String token);
-}
+    private EditText createProfileField(
+            String hint,
+            String value
+    ) {
+
+        EditText field = new EditText(this);
+
+        field.setHint(hint);
+        field.setText(value);
+        field.setTextColor(textColor);
+        field.setHintTextColor(secondaryTextColor);
+        field.setTextSize(14);
+        field.setPadding(15, 12, 15, 12);
+
+        field.setBackground(
+                createRoundedBackground(
+                        cardColor,
+                        darkMode
+                                ? Color.rgb(71, 85, 105)
+                                : Color.rgb(203, 213, 225),
+                        12
+                )
+        );
+
+        applyDirection(field);
+
+        return field;
+    }
+
+    private void addProfileField(
+            LinearLayout root,
+            String label,
+            EditText field
+    ) {
+
+        TextView title = new TextView(this);
+
+        title.setText(label);
+        title.setTextColor(textColor);
+        title.setTextSize(14);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setPadding(0, 15, 0, 7);
+
+        root.addView(title);
+
+        root.addView(
+                field,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+        );
+    }
+
+    // ================= SAVE PROFILE =================
+
+    private void saveProfile(
+            String name,
+            String bio
+    ) {
+
+        if (name.isEmpty()) {
+
+            Toast.makeText(
+                    this,
+                    arabicMode
+                            ? "يرجى إدخال الاسم."
+                            : "Please enter your name.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        try {
+
+            JSONObject bodyJson = new JSONObject();
+
+            bodyJson.put("name", name);
+            bodyJson.put("bio", bio);
+            bodyJson.put(
+                    "updated_at",
+                    new SimpleDateFormat(
+                            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                            Locale.US
+                    ).format(new Date())
+            );
+
+            RequestBody body = RequestBody.create(
+                    bodyJson.toString(),
+                    JSON_MEDIA_TYPE
+            );
+
+            String token = getAccessToken();
+
+            Request request = new Request.Builder()
+                    .url(PROFILES_URL + "?id=eq." + currentUserId)
+                    .addHeader("apikey", SUPABASE_KEY)
+                    .addHeader("Authorization", "Bearer " + token)
+                    .addHeader("Content-Type", "application/json")
+                    .addHeader("Prefer", "return=minimal")
+                    .patch(body)
+                    .build();
+
+            client.newCall(request).enqueue(new Callback() {
+
+                @Override
+                public void onFailure(
+                        Call call,
+                        IOException e
+                ) {
+
+                    runOnUiThread(() -> {
+
+                        Toast.makeText(
+                                NativeHomeActivity.this,
+                                e.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show();
+                    });
+                }
+
+                @Override
+                public void onResponse(
+                        Call call,
+                        Response response
+                ) throws IOException {
+
+                    boolean success =
+                            response.isSuccessful();
+
+                    response.close();
+
+                    runOnUiThread(() -> {
+
+                        Toast.makeText(
+                                NativeHomeActivity.this,
+                                success
+                                        ? tr("Profile updated successfully")
+                                        : tr("Profile Error"),
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        if (success) {
+                            showProfile();
+                        }
+                    });
+                }
+            });
+
+        } catch (Exception e) {
+
+            Toast.makeText(
+                    this,
+                    e.getMessage(),
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+    }
+
+    // ================= APP SETTINGS =================
+
     private void showAppSettings() {
 
-    SharedPreferences prefs = getSharedPreferences(
-            SETTINGS_PREFS, MODE_PRIVATE);
+        LinearLayout root = createPageRoot();
 
-    LinearLayout layout = new LinearLayout(this);
-    layout.setOrientation(LinearLayout.VERTICAL);
-    layout.setPadding(25, 20, 25, 10);
-    layout.setBackgroundColor(backgroundColor);
+        addPageHeader(
+                root,
+                tr("⚙️ App Settings")
+        );
 
-    TextView countLabel = new TextView(this);
-    countLabel.setText(arabicMode ? "عدد الأسئلة" : "Number of Questions");
-    countLabel.setTextColor(textColor);
-    layout.addView(countLabel);
+        TextView questionTitle = new TextView(this);
 
-    EditText countInput = new EditText(this);
-    countInput.setInputType(2);
-    countInput.setText(String.valueOf(
-            prefs.getInt("question_count", 10)));
-    countInput.setTextColor(textColor);
-    layout.addView(countInput);
+        questionTitle.setText(
+                arabicMode
+                        ? "عدد الأسئلة الافتراضي"
+                        : "Default Question Count"
+        );
 
-    TextView difficultyLabel = new TextView(this);
-    difficultyLabel.setText(arabicMode ? "مستوى الصعوبة" : "Difficulty");
-    difficultyLabel.setTextColor(textColor);
-    layout.addView(difficultyLabel);
+        questionTitle.setTextColor(textColor);
+        questionTitle.setTextSize(16);
+        questionTitle.setTypeface(null, Typeface.BOLD);
+        questionTitle.setPadding(0, 15, 0, 10);
 
-    RadioGroup difficultyGroup = new RadioGroup(this);
+        root.addView(questionTitle);
 
-    String[] difficulties = {"Easy", "Medium", "Hard"};
-    String[] arabicDifficulties = {"سهل", "متوسط", "صعب"};
+        RadioGroup countGroup = new RadioGroup(this);
 
-    for (int i = 0; i < 3; i++) {
-        RadioButton button = new RadioButton(this);
-        button.setText(arabicMode ? arabicDifficulties[i] : difficulties[i]);
-        button.setTextColor(textColor);
-        button.setId(i + 1);
-        difficultyGroup.addView(button);
+        countGroup.setOrientation(
+                RadioGroup.VERTICAL
+        );
 
-        if (difficulties[i].equals(
-                prefs.getString("difficulty", "Medium"))) {
-            button.setChecked(true);
-        }
-    }
+        int[] counts = {5, 10, 15, 20, 30};
 
-    layout.addView(difficultyGroup);
+        for (int count : counts) {
 
-    new AlertDialog.Builder(this)
-            .setTitle(arabicMode ? "إعدادات التطبيق" : "App Settings")
-            .setView(layout)
-            .setPositiveButton(arabicMode ? "حفظ" : "Save",
-                    (dialog, which) -> {
+            RadioButton option = new RadioButton(this);
 
-                int count = 10;
+            option.setText(String.valueOf(count));
+            option.setTextColor(textColor);
+            option.setId(count);
 
-                try {
-                    count = Integer.parseInt(
-                            countInput.getText().toString());
-                } catch (Exception e) {
-                    count = 10;
-                }
+            countGroup.addView(option);
 
-                count = Math.max(5, Math.min(count, 30));
-
-                String difficulty =
-                        difficulties[Math.max(0,
-                        difficultyGroup.getCheckedRadioButtonId() - 1)];
-
-                prefs.edit()
-                        .putInt("question_count", count)
-                        .putString("difficulty", difficulty)
-                        .apply();
-
-                Toast.makeText(this,
-                        arabicMode ? "تم حفظ الإعدادات" : "Settings saved",
-                        Toast.LENGTH_SHORT).show();
-            })
-            .setNegativeButton(arabicMode ? "إلغاء" : "Cancel", null)
-            .show();
-    }
-    private void showSidebar() {
-    Dialog sidebar = new Dialog(this);
-
-    LinearLayout menu = new LinearLayout(this);
-    menu.setOrientation(LinearLayout.VERTICAL);
-    menu.setPadding(25, 30, 25, 30);
-    GradientDrawable sidebarBackground = new GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
-        darkMode
-        ? new int[]{
-            Color.rgb(25, 0, 65),
-            Color.rgb(55, 0, 120),
-            Color.rgb(35, 0, 85)
-        }
-        : new int[]{
-            Color.rgb(250, 245, 255),
-            Color.rgb(235, 220, 255),
-            Color.rgb(245, 235, 255)
-        });
-
-sidebarBackground.setCornerRadius(28);
-sidebarBackground.setStroke(2, Color.rgb(155, 110, 230));
-menu.setBackground(sidebarBackground);
-    applyDirection(menu);
-TextView brand = new TextView(this);
-brand.setText("🎓 Examify AI");
-brand.setTextSize(26);
-brand.setTypeface(null, Typeface.BOLD);
-brand.setTextColor(darkMode
-        ? Color.WHITE
-        : Color.rgb(75, 35, 130));
-brand.setGravity(Gravity.CENTER);
-brand.setPadding(10, 25, 10, 8);
-menu.addView(brand);
-
-TextView subtitle = new TextView(this);
-subtitle.setText(tr("Your Smart Learning Companion"));
-subtitle.setTextSize(13);
-subtitle.setTextColor(darkMode
-        ? Color.rgb(210, 190, 255)
-        : Color.rgb(105, 75, 145));
-subtitle.setGravity(Gravity.CENTER);
-subtitle.setPadding(5, 0, 5, 25);
-menu.addView(subtitle);
-        View divider = new View(this);
-
-LinearLayout.LayoutParams dividerParams =
-        new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                2);
-
-dividerParams.setMargins(15, 10, 15, 25);
-
-divider.setBackgroundColor(
-        Color.rgb(155, 110, 230));
-
-menu.addView(divider, dividerParams);
-    String[] options = {
-            "👤 " + tr("My Profile"),
-            "⚙️ " + tr("Settings"),
-            darkMode ? "☀️ " + tr("Light Mode")
-                     : "🌙 " + tr("Dark Mode"),
-            "🌐 " + tr("Language")
-    };
-
-    for (int i = 0; i < options.length; i++) {
-        final int index = i;
-
-        TextView item = new TextView(this);
-        item.setText(options[i]);
-        item.setTextSize(19);
-item.setTypeface(null, Typeface.BOLD);
-item.setTextColor(darkMode
-        ? Color.WHITE
-        : Color.rgb(45, 35, 75));
-item.setPadding(20, 22, 20, 22);
-
-GradientDrawable itemBackground = new GradientDrawable();
-itemBackground.setColor(darkMode
-        ? Color.argb(45, 200, 160, 255)
-        : Color.argb(100, 190, 150, 240));
-itemBackground.setCornerRadius(18);
-item.setBackground(itemBackground);
-item.setGravity(Gravity.CENTER_VERTICAL);
-item.setMinHeight(
-        (int) (64 * getResources().getDisplayMetrics().density));
-item.setElevation(
-        4 * getResources().getDisplayMetrics().density);
-        applyDirection(item);
-
-        item.setOnClickListener(v -> {
-            sidebar.dismiss();
-
-            if (index == 0) {
-                showProfile();
-            } else if (index == 1) {
-               showAppSettings();
-            } else if (index == 2) {
-                toggleTheme();
-            } else {
-                toggleLanguage();
+            if (questionCount == count) {
+                option.setChecked(true);
             }
+        }
+
+        root.addView(countGroup);
+
+        TextView difficultyTitle = new TextView(this);
+
+        difficultyTitle.setText(
+                arabicMode
+                        ? "مستوى الصعوبة الافتراضي"
+                        : "Default Difficulty"
+        );
+
+        difficultyTitle.setTextColor(textColor);
+        difficultyTitle.setTextSize(16);
+        difficultyTitle.setTypeface(null, Typeface.BOLD);
+        difficultyTitle.setPadding(0, 20, 0, 10);
+
+        root.addView(difficultyTitle);
+
+        RadioGroup difficultyGroup =
+                new RadioGroup(this);
+
+        difficultyGroup.setOrientation(
+                RadioGroup.VERTICAL
+        );
+
+        String[] difficulties = {
+                "Easy",
+                "Medium",
+                "Hard"
+        };
+
+        for (String difficulty : difficulties) {
+
+            RadioButton option = new RadioButton(this);
+
+            option.setText(
+                    arabicMode
+                            ? difficulty.equals("Easy")
+                                ? "سهل"
+                                : difficulty.equals("Medium")
+                                    ? "متوسط"
+                                    : "صعب"
+                            : difficulty
+            );
+
+            option.setTag(difficulty);
+            option.setTextColor(textColor);
+
+            difficultyGroup.addView(option);
+
+            if (currentDifficulty.equals(difficulty)) {
+                option.setChecked(true);
+            }
+        }
+
+        root.addView(difficultyGroup);
+
+        TextView save = createPrimaryButton(
+                tr("Save Changes")
+        );
+
+        save.setOnClickListener(v -> {
+
+            int selectedCount =
+                    countGroup.getCheckedRadioButtonId();
+
+            if (selectedCount > 0) {
+                questionCount = selectedCount;
+            }
+
+            int selectedDifficulty =
+                    difficultyGroup.getCheckedRadioButtonId();
+
+            if (selectedDifficulty != -1) {
+
+                RadioButton selected =
+                        difficultyGroup.findViewById(
+                                selectedDifficulty
+                        );
+
+                currentDifficulty =
+                        selected.getTag().toString();
+            }
+
+            Toast.makeText(
+                    this,
+                    arabicMode
+                            ? "تم حفظ الإعدادات."
+                            : "Settings saved.",
+                    Toast.LENGTH_SHORT
+            ).show();
         });
 
-        LinearLayout.LayoutParams itemParams =
-        new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
+        root.addView(
+                save,
+                pageButtonParams()
+        );
 
-itemParams.setMargins(0, 8, 0, 8);
-menu.addView(item, itemParams);
+        TextView themeButton = createSecondaryButton(
+                darkMode
+                        ? tr("Light Mode")
+                        : tr("Dark Mode")
+        );
+
+        themeButton.setOnClickListener(
+                v -> toggleTheme()
+        );
+
+        root.addView(
+                themeButton,
+                pageButtonParams()
+        );
+
+        TextView languageButton = createSecondaryButton(
+                tr("Language")
+        );
+
+        languageButton.setOnClickListener(
+                v -> toggleLanguage()
+        );
+
+        root.addView(
+                languageButton,
+                pageButtonParams()
+        );
+
+        TextView back = createSecondaryButton(
+                tr("Home")
+        );
+
+        back.setOnClickListener(
+                v -> buildHomeScreen()
+        );
+
+        root.addView(
+                back,
+                pageButtonParams()
+        );
+
+        setContentView(root);
     }
 
-    sidebar.setContentView(menu);
-    int screenWidth = getResources().getDisplayMetrics().widthPixels;
+    // ================= ACCESS TOKEN =================
 
-int sidebarWidth = Math.min(
-        (int) (screenWidth * 0.85),
-        (int) (380 * getResources().getDisplayMetrics().density)
-);
-    Window window = sidebar.getWindow();
-    if (window != null) {
-        window.setBackgroundDrawableResource(
-                android.R.color.transparent);
-        window.setLayout(
-                sidebarWidth,
-                WindowManager.LayoutParams.MATCH_PARENT);
-        window.setGravity(arabicMode
-                ? Gravity.RIGHT : Gravity.LEFT);
+    private String getAccessToken() {
+
+        SharedPreferences prefs =
+                getSharedPreferences(
+                        SESSION_PREFS,
+                        MODE_PRIVATE
+                );
+
+        String token =
+                prefs.getString("access_token", "");
+
+        return token == null ? "" : token;
     }
 
-    sidebar.show();
+    // ================= LOGOUT =================
 
-    window = sidebar.getWindow();
-    if (window != null) {
-        window.setLayout(
-                sidebarWidth,
-                WindowManager.LayoutParams.MATCH_PARENT);
-    }
-}
-    private void loadAppSettings() {
-    SharedPreferences prefs = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE);
-    darkMode = prefs.getBoolean("dark_mode", true);
-    arabicMode = prefs.getBoolean("arabic_mode", false);
-    updateThemeColors();
-}
+    private void confirmLogout() {
 
-private void applyDirection(View view) {
-    view.setLayoutDirection(arabicMode
-            ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-
-    if (view instanceof TextView) {
-        ((TextView) view).setTextAlignment(arabicMode
-                ? View.TEXT_ALIGNMENT_VIEW_END
-                : View.TEXT_ALIGNMENT_VIEW_START);
-    }
-}
-
-private void addSectionTitle(LinearLayout layout, String title) {
-    TextView text = new TextView(this);
-    text.setText(title);
-    text.setTextSize(19);
-    text.setTextColor(textColor);
-    text.setTypeface(null, Typeface.BOLD);
-    text.setPadding(0, 18, 0, 12);
-    applyDirection(text);
-    layout.addView(text);
-}
-
-private void addActionCard(LinearLayout layout, String title, String subtitle) {
-    LinearLayout card = new LinearLayout(this);
-    card.setOrientation(LinearLayout.VERTICAL);
-    card.setPadding(18, 18, 18, 18);
-    applyDirection(card);
-
-    GradientDrawable shape = new GradientDrawable();
-    shape.setColor(cardColor);
-    shape.setCornerRadius(20);
-    card.setBackground(shape);
-
-    TextView heading = new TextView(this);
-    heading.setText(title);
-    heading.setTextSize(17);
-    heading.setTextColor(textColor);
-    heading.setTypeface(null, Typeface.BOLD);
-    applyDirection(heading);
-
-    TextView detail = new TextView(this);
-    detail.setText(subtitle);
-    detail.setTextSize(13);
-    detail.setTextColor(darkMode ? Color.LTGRAY : Color.DKGRAY);
-    detail.setPadding(0, 8, 0, 0);
-    applyDirection(detail);
-
-    card.addView(heading);
-    card.addView(detail);
-
-    if (title.contains("PDF") || title.contains("ملف PDF")) {
-        card.setOnClickListener(v -> openPdfPicker());
-    } else if (title.contains("Text") || title.contains("نص")) {
-        card.setOnClickListener(v -> showTextDialog());
-    } else if (title.contains("My Results") || title.contains("نتائجي")) {
-        card.setOnClickListener(v -> showResults());
-    } else if (title.contains("Quiz History") || title.contains("سجل الاختبارات")) {
-        card.setOnClickListener(v -> showHistory());
-    } else if (title.contains("Profile") || title.contains("الملف الشخصي")) {
-        card.setOnClickListener(v -> showProfile());
-    } else if (title.contains("Theme") || title.contains("المظهر")) {
-        card.setOnClickListener(v -> toggleTheme());
-    } else if (title.contains("Language") || title.contains("اللغة")) {
-        card.setOnClickListener(v -> toggleLanguage());
+        new AlertDialog.Builder(this)
+                .setTitle(
+                        arabicMode
+                                ? "تسجيل الخروج"
+                                : "Logout"
+                )
+                .setMessage(
+                        arabicMode
+                                ? "هل تريد تسجيل الخروج من حسابك؟"
+                                : "Are you sure you want to log out?"
+                )
+                .setNegativeButton(
+                        tr("Cancel"),
+                        null
+                )
+                .setPositiveButton(
+                        arabicMode ? "خروج" : "Logout",
+                        (dialog, which) -> logout()
+                )
+                .show();
     }
 
-    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT);
-    params.setMargins(0, 0, 0, 12);
-    layout.addView(card, params);
-}
-    private void updateThemeColors() {
-    if (darkMode) {
-        backgroundColor = Color.rgb(15, 23, 42);
-        cardColor = Color.rgb(30, 41, 59);
-        textColor = Color.WHITE;
-    } else {
-        backgroundColor = Color.rgb(245, 247, 250);
-        cardColor = Color.WHITE;
-        textColor = Color.rgb(25, 35, 50);
+    private void logout() {
+
+        getSharedPreferences(
+                SESSION_PREFS,
+                MODE_PRIVATE
+        ).edit().clear().apply();
+
+        currentUserId = "";
+
+        Toast.makeText(
+                this,
+                arabicMode
+                        ? "تم تسجيل الخروج."
+                        : "Logged out.",
+                Toast.LENGTH_SHORT
+        ).show();
+
+        // Return to the existing login screen.
+        Intent intent = new Intent();
+
+        try {
+
+            Class<?> loginClass =
+                    Class.forName(
+                            "com.examifyai.mobile.LoginActivity"
+                    );
+
+            intent.setClass(
+                    this,
+                    loginClass
+            );
+
+            intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
+
+            startActivity(intent);
+            finish();
+
+        } catch (Exception e) {
+
+            Toast.makeText(
+                    this,
+                    arabicMode
+                            ? "تعذر فتح شاشة تسجيل الدخول."
+                            : "Could not open login screen.",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
     }
-}
 
-private void toggleTheme() {
-    darkMode = !darkMode;
-    getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
-            .putBoolean("dark_mode", darkMode).apply();
-    updateThemeColors();
-    recreate();
-}
-
-private void toggleLanguage() {
-    arabicMode = !arabicMode;
-    getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
-            .putBoolean("arabic_mode", arabicMode).apply();
-    recreate();
-}
 }
