@@ -3532,10 +3532,11 @@ private void addNavigationItem(
                 sidebar,
                 "🏠",
                 tr("Home"),
-                () -> {
-                    dialog.dismiss();
-                    buildHomeScreen();
-                }
+       () -> {
+    dialog.dismiss();
+    selectedPage = 0;
+    buildHomeScreen();
+       }
         );
 
         addSidebarItem(
