@@ -2043,7 +2043,13 @@ if (dialog.getWindow() != null) {
     );
 }
     }
+dialog.getButton(
+        AlertDialog.BUTTON_POSITIVE
+).setTextColor(Color.rgb(79, 70, 229));
 
+dialog.getButton(
+        AlertDialog.BUTTON_NEGATIVE
+).setTextColor(Color.rgb(100, 116, 139));
     // ================= GENERATE QUIZ =================
 
     private void generateQuiz() {
