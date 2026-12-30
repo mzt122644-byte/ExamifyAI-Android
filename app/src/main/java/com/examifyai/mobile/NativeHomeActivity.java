@@ -775,11 +775,18 @@ private void buildHomeScreen() {
     bottomNavigation.setElevation(16);
 
     GradientDrawable navBackground = new GradientDrawable();
-    navBackground.setColor(darkMode
-            ? Color.rgb(30, 41, 59)
-            : Color.WHITE);
-    navBackground.setCornerRadius(28);
+navBackground.setColor(darkMode
+        ? Color.rgb(30, 41, 59)
+        : Color.WHITE);
 
+navBackground.setCornerRadius(28);
+
+navBackground.setStroke(
+        1,
+        darkMode
+                ? Color.rgb(71, 85, 105)
+                : Color.rgb(226, 232, 240)
+);
     bottomNavigation.setBackground(navBackground);
 
     LinearLayout.LayoutParams navParams =
