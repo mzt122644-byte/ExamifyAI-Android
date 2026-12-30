@@ -3125,7 +3125,23 @@ public class NativeHomeActivity extends Activity {
 
         return root;
     }
+    private void setScrollablePage(LinearLayout content) {
 
+    ScrollView scrollView = new ScrollView(this);
+
+    scrollView.setFillViewport(true);
+    scrollView.setVerticalScrollBarEnabled(false);
+
+    scrollView.addView(
+            content,
+            new ScrollView.LayoutParams(
+                    ScrollView.LayoutParams.MATCH_PARENT,
+                    ScrollView.LayoutParams.WRAP_CONTENT
+            )
+    );
+
+    setContentView(scrollView);
+    }
     // ================= SIDEBAR =================
 
     private void showSidebar() {
