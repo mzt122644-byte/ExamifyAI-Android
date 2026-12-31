@@ -243,6 +243,25 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
         if (!isArabic) return text;
 
         switch (text) {
+            case "⚔️ YOUR LEARNING JOURNEY":
+                return "⚔️ رحلتك التعليمية";
+            case "Learn. Challenge. Level Up.":
+                return "تعلم. تحدَّ نفسك. ارتقِ بمستواك.";
+            case "📚 Your Learning":
+                return "📚 رحلتك التعليمية";
+            case "📈 Performance Overview":
+                return "📈 نظرة عامة على الأداء";
+            case "Your overall accuracy":
+                return "دقتك الإجمالية";
+            case "total questions":
+                return "سؤالاً إجمالياً";
+            case "🕒 Recent Activity":
+                return "🕒 النشاط الأخير";
+            case "My Results":
+                return "نتائجي";
+            case "👤 My Profile":
+                return "👤 ملفي الشخصي";
+
             case "Dashboard":
     return "لوحة التحكم";
 
@@ -3296,6 +3315,7 @@ card.setForeground(
         stepLabel.setTextSize(12);
         stepLabel.setTypeface(null, Typeface.BOLD);
         stepLabel.setPadding(0, 0, 0, 10);
+        applyDirection(stepLabel);
         container.addView(stepLabel);
 
         TextView sourceSummary = new TextView(this);
@@ -3309,6 +3329,7 @@ card.setForeground(
         sourceSummary.setTextColor(secondaryTextColor);
         sourceSummary.setTextSize(12);
         sourceSummary.setPadding(0, 0, 0, 14);
+        applyDirection(sourceSummary);
         container.addView(sourceSummary);
 
         TextView countLabel = new TextView(this);
@@ -3325,6 +3346,7 @@ card.setForeground(
 );
         countLabel.setTextSize(16);
         countLabel.setTypeface(null, Typeface.BOLD);
+        applyDirection(countLabel);
 
         container.addView(countLabel);
 
@@ -3348,6 +3370,7 @@ card.setForeground(
         )
 );
             button.setId(count);
+            applyDirection(button);
 
             countGroup.addView(button);
 
@@ -3356,6 +3379,7 @@ card.setForeground(
             }
         }
 
+        applyDirection(countGroup);
         container.addView(countGroup);
 
         TextView difficultyLabel = new TextView(this);
@@ -3373,6 +3397,7 @@ card.setForeground(
         difficultyLabel.setTextSize(16);
         difficultyLabel.setTypeface(null, Typeface.BOLD);
         difficultyLabel.setPadding(0, 20, 0, 8);
+        applyDirection(difficultyLabel);
 
         container.addView(difficultyLabel);
 
@@ -3410,6 +3435,7 @@ card.setForeground(
                 Color.rgb(79, 70, 229)
         )
 );
+            applyDirection(button);
 
             difficultyGroup.addView(button);
 
@@ -3418,6 +3444,7 @@ card.setForeground(
             }
         }
 
+        applyDirection(difficultyGroup);
         container.addView(difficultyGroup);
 
         ScrollView setupScroll = new ScrollView(this);
