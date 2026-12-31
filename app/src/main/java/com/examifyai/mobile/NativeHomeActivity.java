@@ -944,11 +944,20 @@ if (!currentUserId.isEmpty()) {
                     return;
                 }
 
-                getSharedPreferences(
-                        prefsName, MODE_PRIVATE
-                ).edit()
-                        .putInt(XP_KEY, serverXP)
+                // XP is cumulative: keep the higher value if the user
+                // earned points locally before the server response arrived.
+                SharedPreferences xpPreferences =
+                        getSharedPreferences(prefsName, MODE_PRIVATE);
+                int localXP = xpPreferences.getInt(XP_KEY, 0);
+                int mergedXP = Math.max(serverXP, localXP);
+
+                xpPreferences.edit()
+                        .putInt(XP_KEY, mergedXP)
                         .apply();
+
+                if (mergedXP > serverXP) {
+                    saveXPToSupabase(mergedXP);
+                }
 
      runOnUiThread(() -> {
     if (!isFinishing() && !isDestroyed()) {
