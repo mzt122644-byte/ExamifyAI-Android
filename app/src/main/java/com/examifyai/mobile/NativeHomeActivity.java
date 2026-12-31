@@ -251,6 +251,15 @@ case "Create Quiz":
 
 case "Your Learning":
     return "تعلّمك";
+
+            case "📉 Quiz score trend":
+                return "📉 منحنى درجات الاختبارات";
+            case "Your last 7 quiz results":
+                return "نتائج آخر 7 اختبارات";
+            case "Score":
+                return "الدرجة";
+            case "Not enough data to show a trend yet.":
+                return "لا توجد بيانات كافية لعرض المنحنى بعد.";
             case "Great Job!":
                 return "أحسنت!";
 
@@ -1508,6 +1517,12 @@ private void renderSelectedPage() {
 
         addSectionTitle(
                 content,
+                tr("📉 Quiz score trend")
+        );
+        addAnalyticsChart(content, learningHistory);
+
+        addSectionTitle(
+                content,
                 tr("📊 Recent performance")
         );
 
@@ -2289,6 +2304,155 @@ activeBackground.setStroke(
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         params.setMargins(0, 0, 0, 18);
         parent.addView(card, params);
+    }
+
+    // ================= LEARNING ANALYTICS CHART =================
+
+    private void addAnalyticsChart(
+            LinearLayout parent,
+            JSONArray history
+    ) {
+        LinearLayout chartCard = new LinearLayout(this);
+        chartCard.setOrientation(LinearLayout.VERTICAL);
+        chartCard.setPadding(16, 16, 16, 12);
+
+        GradientDrawable chartBackground = new GradientDrawable();
+        chartBackground.setColor(cardColor);
+        chartBackground.setCornerRadius(20);
+        chartBackground.setStroke(
+                1,
+                darkMode
+                        ? Color.rgb(71, 85, 105)
+                        : Color.rgb(226, 232, 240)
+        );
+        chartCard.setBackground(chartBackground);
+        chartCard.setElevation(3);
+
+        TextView chartSubtitle = new TextView(this);
+        chartSubtitle.setText(tr("Your last 7 quiz results"));
+        chartSubtitle.setTextSize(12);
+        chartSubtitle.setTextColor(secondaryTextColor);
+        chartSubtitle.setPadding(2, 0, 2, 8);
+        applyDirection(chartSubtitle);
+        chartCard.addView(chartSubtitle);
+
+        if (history.length() < 2) {
+            TextView empty = new TextView(this);
+            empty.setText(tr("Not enough data to show a trend yet."));
+            empty.setTextSize(13);
+            empty.setTextColor(secondaryTextColor);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(8, 28, 8, 28);
+            chartCard.addView(empty);
+        } else {
+            final int count = Math.min(7, history.length());
+            final int[] scores = new int[count];
+            for (int i = 0; i < count; i++) {
+                JSONObject item = history.optJSONObject(
+                        history.length() - count + i
+                );
+                scores[i] = item == null ? 0
+                        : Math.max(0, Math.min(100,
+                                item.optInt("percentage", 0)));
+            }
+
+            View graph = new View(this) {
+                private final android.graphics.Paint paint =
+                        new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+                @Override
+                protected void onDraw(android.graphics.Canvas canvas) {
+                    super.onDraw(canvas);
+                    float density = getResources().getDisplayMetrics().density;
+                    float left = 30 * density;
+                    float right = getWidth() - 14 * density;
+                    float top = 18 * density;
+                    float bottom = getHeight() - 28 * density;
+                    float width = right - left;
+                    float height = bottom - top;
+
+                    paint.setStrokeWidth(1 * density);
+                    paint.setColor(darkMode
+                            ? Color.rgb(71, 85, 105)
+                            : Color.rgb(226, 232, 240));
+                    for (int step = 0; step <= 4; step++) {
+                        float y = top + height * step / 4f;
+                        canvas.drawLine(left, y, right, y, paint);
+                    }
+
+                    paint.setTextSize(10 * density);
+                    paint.setColor(secondaryTextColor);
+                    paint.setTextAlign(android.graphics.Paint.Align.RIGHT);
+                    for (int step = 0; step <= 4; step++) {
+                        float value = 100 - step * 25;
+                        float y = top + height * step / 4f + 3 * density;
+                        canvas.drawText(String.valueOf((int) value),
+                                left - 7 * density, y, paint);
+                    }
+
+                    android.graphics.Path path = new android.graphics.Path();
+                    for (int i = 0; i < count; i++) {
+                        float x = count == 1 ? left
+                                : left + width * i / (count - 1f);
+                        float y = bottom - height * scores[i] / 100f;
+                        if (i == 0) path.moveTo(x, y);
+                        else path.lineTo(x, y);
+                    }
+
+                    paint.setColor(COLOR_INDIGO);
+                    paint.setStyle(android.graphics.Paint.Style.STROKE);
+                    paint.setStrokeWidth(3 * density);
+                    paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                    paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                    canvas.drawPath(path, paint);
+
+                    for (int i = 0; i < count; i++) {
+                        float x = count == 1 ? left
+                                : left + width * i / (count - 1f);
+                        float y = bottom - height * scores[i] / 100f;
+                        paint.setStyle(android.graphics.Paint.Style.FILL);
+                        paint.setColor(COLOR_GOLD);
+                        canvas.drawCircle(x, y, 4.5f * density, paint);
+                        paint.setColor(COLOR_INDIGO);
+                        canvas.drawCircle(x, y, 2.2f * density, paint);
+                    }
+
+                    paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+                    paint.setTextSize(10 * density);
+                    paint.setColor(secondaryTextColor);
+                    for (int i = 0; i < count; i++) {
+                        float x = count == 1 ? left
+                                : left + width * i / (count - 1f);
+                        canvas.drawText(String.valueOf(i + 1),
+                                x, getHeight() - 7 * density, paint);
+                    }
+                }
+            };
+
+            chartCard.addView(
+                    graph,
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            (int) (190 * getResources().getDisplayMetrics().density)
+                    )
+            );
+
+            TextView chartLegend = new TextView(this);
+            chartLegend.setText("● " + tr("Score") + " (%)");
+            chartLegend.setTextSize(11);
+            chartLegend.setTextColor(COLOR_INDIGO);
+            chartLegend.setGravity(Gravity.CENTER);
+            chartLegend.setPadding(0, 4, 0, 0);
+            chartCard.addView(chartLegend);
+        }
+
+        LinearLayout.LayoutParams chartParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+        chartParams.setMargins(0, 0, 0, 16);
+        parent.addView(chartCard, chartParams);
     }
 
     // ================= LEARNING STREAK CALCULATION =================
