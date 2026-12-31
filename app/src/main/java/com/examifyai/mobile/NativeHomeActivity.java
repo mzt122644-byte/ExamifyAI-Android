@@ -2065,7 +2065,11 @@ if (dialog.getWindow() != null) {
     
 dialog.getButton(
         AlertDialog.BUTTON_POSITIVE
-).setTextColor(Color.rgb(79, 70, 229));
+).setTextColor(
+        darkMode
+                ? Color.rgb(165, 180, 252)
+                : Color.rgb(79, 70, 229)
+);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)
         .setTextSize(14);
 
