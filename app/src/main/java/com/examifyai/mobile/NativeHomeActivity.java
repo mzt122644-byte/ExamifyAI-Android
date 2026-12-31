@@ -260,6 +260,22 @@ case "Your Learning":
                 return "الدرجة";
             case "Not enough data to show a trend yet.":
                 return "لا توجد بيانات كافية لعرض المنحنى بعد.";
+            case "📈 Performance comparison":
+                return "📈 مقارنة الأداء";
+            case "Overall average":
+                return "المتوسط العام";
+            case "Last quizzes average":
+                return "متوسط آخر الاختبارات";
+            case "Previous quizzes average":
+                return "متوسط الاختبارات السابقة";
+            case "Complete at least two quizzes to compare performance.":
+                return "أكمل اختبارين على الأقل لمقارنة الأداء.";
+            case "percentage points":
+                return "نقطة مئوية";
+            case "Improving":
+                return "تحسن";
+            case "Stable performance":
+                return "أداء ثابت";
             case "Great Job!":
                 return "أحسنت!";
 
@@ -473,9 +489,6 @@ case "Your Learning":
 
             case "No review data available.":
                 return "لا توجد بيانات للمراجعة.";
-
-            case "Score":
-                return "النتيجة";
 
             case "Quiz Review":
                 return "مراجعة الاختبار";
@@ -1523,6 +1536,12 @@ private void renderSelectedPage() {
 
         addSectionTitle(
                 content,
+                tr("📈 Performance comparison")
+        );
+        addPerformanceComparisonCard(content, learningHistory);
+
+        addSectionTitle(
+                content,
                 tr("📊 Recent performance")
         );
 
@@ -2453,6 +2472,112 @@ activeBackground.setStroke(
                 );
         chartParams.setMargins(0, 0, 0, 16);
         parent.addView(chartCard, chartParams);
+    }
+
+    // ================= PERFORMANCE COMPARISON =================
+
+    private void addPerformanceComparisonCard(
+            LinearLayout parent,
+            JSONArray history
+    ) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(16, 16, 16, 16);
+
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(cardColor);
+        background.setCornerRadius(20);
+        background.setStroke(1, darkMode
+                ? Color.rgb(71, 85, 105)
+                : Color.rgb(226, 232, 240));
+        card.setBackground(background);
+        card.setElevation(3);
+
+        int count = history == null ? 0 : history.length();
+        int recentCount = Math.min(5, count);
+        int previousCount = Math.min(5, Math.max(0, count - recentCount));
+        int recentTotal = 0;
+        int previousTotal = 0;
+        int allTotal = 0;
+        int best = 0;
+
+        for (int i = 0; i < count; i++) {
+            JSONObject item = history.optJSONObject(i);
+            if (item == null) continue;
+            int score = Math.max(0, Math.min(100,
+                    item.optInt("percentage", 0)));
+            allTotal += score;
+            best = Math.max(best, score);
+            if (i >= count - recentCount) recentTotal += score;
+            else if (i >= count - recentCount - previousCount) {
+                previousTotal += score;
+            }
+        }
+
+        int overallAverage = count == 0 ? 0 : allTotal / count;
+        TextView overview = new TextView(this);
+        overview.setText(tr("Overall average") + ": "
+                + overallAverage + "%   •   "
+                + tr("Best score") + ": " + best + "%");
+        overview.setTextSize(13);
+        overview.setTextColor(textColor);
+        overview.setTypeface(null, Typeface.BOLD);
+        applyDirection(overview);
+        card.addView(overview);
+
+        TextView recent = new TextView(this);
+        int recentAverage = recentCount == 0 ? 0 : recentTotal / recentCount;
+        recent.setText(tr("Last quizzes average") + ": "
+                + recentAverage + "% (" + recentCount + ")");
+        recent.setTextSize(13);
+        recent.setTextColor(COLOR_INDIGO);
+        recent.setPadding(0, 14, 0, 8);
+        applyDirection(recent);
+        card.addView(recent);
+
+        TextView comparison = new TextView(this);
+        comparison.setTextSize(14);
+        comparison.setTypeface(null, Typeface.BOLD);
+        comparison.setPadding(0, 4, 0, 4);
+        applyDirection(comparison);
+
+        if (previousCount == 0) {
+            comparison.setText(tr("Complete at least two quizzes to compare performance."));
+            comparison.setTextColor(secondaryTextColor);
+        } else {
+            int previousAverage = previousTotal / previousCount;
+            int difference = recentAverage - previousAverage;
+            String change;
+            if (difference > 0) {
+                change = "↑ +" + difference + " " + tr("percentage points")
+                        + " · " + tr("Improving");
+                comparison.setTextColor(COLOR_SUCCESS);
+            } else if (difference < 0) {
+                change = "↓ " + difference + " " + tr("percentage points")
+                        + " · " + tr("Needs focus");
+                comparison.setTextColor(COLOR_ERROR);
+            } else {
+                change = "→ 0 " + tr("percentage points")
+                        + " · " + tr("Stable performance");
+                comparison.setTextColor(COLOR_GOLD);
+            }
+            comparison.setText(change);
+            TextView previous = new TextView(this);
+            previous.setText(tr("Previous quizzes average") + ": "
+                    + previousAverage + "% (" + previousCount + ")");
+            previous.setTextSize(12);
+            previous.setTextColor(secondaryTextColor);
+            previous.setPadding(0, 2, 0, 4);
+            applyDirection(previous);
+            card.addView(previous);
+        }
+        card.addView(comparison);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, 0, 0, 16);
+        parent.addView(card, params);
     }
 
     // ================= LEARNING STREAK CALCULATION =================
