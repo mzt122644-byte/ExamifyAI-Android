@@ -3190,6 +3190,7 @@ card.setForeground(
         new Thread(() -> {
 
             PDDocument document = null;
+            InputStream inputStream = null;
 
             try {
 
@@ -3197,7 +3198,7 @@ card.setForeground(
                         getApplicationContext()
                 );
 
-                InputStream inputStream =
+                inputStream =
                         getContentResolver().openInputStream(uri);
 
                 if (inputStream == null) {
@@ -3213,7 +3214,9 @@ card.setForeground(
                         stripper.getText(document);
 
                 document.close();
+                document = null;
                 inputStream.close();
+                inputStream = null;
 
                 if (extractedText == null
                         || extractedText.trim().length() < 80) {
@@ -3256,6 +3259,11 @@ card.setForeground(
                 if (document != null) {
                     try {
                         document.close();
+                    } catch (Exception ignored) {}
+                }
+                if (inputStream != null) {
+                    try {
+                        inputStream.close();
                     } catch (Exception ignored) {}
                 }
 
@@ -3626,7 +3634,13 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
     }
     // ================= GENERATE QUIZ =================
 
+    private boolean isGeneratingQuiz = false;
+
     private void generateQuiz() {
+
+        if (isGeneratingQuiz) {
+            return;
+        }
 
         if (currentMaterial == null
                 || currentMaterial.trim().length() < 80) {
@@ -3640,6 +3654,17 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             return;
         }
 
+        String accessToken = getAccessToken();
+        if (accessToken == null || accessToken.trim().isEmpty()) {
+            Toast.makeText(
+                    this,
+                    tr("Please sign in first."),
+                    Toast.LENGTH_LONG
+            ).show();
+            return;
+        }
+
+        isGeneratingQuiz = true;
         showLoadingDialog();
 
         try {
@@ -3688,7 +3713,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                     )
                     .addHeader(
                             "Authorization",
-                            "Bearer " + getAccessToken()
+                            "Bearer " + accessToken
                     )
                     .post(body)
                     .build();
@@ -3705,6 +3730,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                             runOnUiThread(() -> {
 
                                 dismissLoadingDialog();
+                                isGeneratingQuiz = false;
 
                                 Toast.makeText(
                                         NativeHomeActivity.this,
@@ -3729,6 +3755,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                             runOnUiThread(() -> {
 
                                 dismissLoadingDialog();
+                                isGeneratingQuiz = false;
 
                                 try {
 
@@ -3802,6 +3829,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         } catch (Exception e) {
 
             dismissLoadingDialog();
+            isGeneratingQuiz = false;
 
             Toast.makeText(
                     this,
