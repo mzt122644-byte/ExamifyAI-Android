@@ -3136,7 +3136,10 @@ card.setForeground(
         );
 
         textInput.setTextSize(15);
+        textInput.setTextColor(textColor);
+        textInput.setHintTextColor(secondaryTextColor);
         textInput.setPadding(15, 15, 15, 15);
+        textInput.setLineSpacing(3, 1.05f);
 
         textInput.setBackground(
                 createRoundedBackground(
@@ -3183,15 +3186,14 @@ card.setForeground(
 
                 if (material.length() < 80) {
 
-                    Toast.makeText(
-                            this,
-                            tr("Please enter at least 80 characters."),
-                            Toast.LENGTH_LONG
-                    ).show();
-
+                    textInput.setError(
+                            tr("Please enter at least 80 characters.")
+                    );
+                    textInput.requestFocus();
                     return;
                 }
 
+                textInput.setError(null);
                 currentMaterial = material;
                 currentQuizKind = "text";
 
@@ -3229,6 +3231,29 @@ card.setForeground(
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(22, 15, 22, 10);
+
+        TextView stepLabel = new TextView(this);
+        stepLabel.setText(arabicMode
+                ? "الخطوة 2 من 3  •  إعداد الاختبار"
+                : "STEP 2 OF 3  •  QUIZ SETUP");
+        stepLabel.setTextColor(Color.rgb(79, 70, 229));
+        stepLabel.setTextSize(12);
+        stepLabel.setTypeface(null, Typeface.BOLD);
+        stepLabel.setPadding(0, 0, 0, 10);
+        container.addView(stepLabel);
+
+        TextView sourceSummary = new TextView(this);
+        sourceSummary.setText(
+                (arabicMode ? "المصدر: " : "SOURCE: ")
+                        + (currentQuizKind.equals("pdf") ? "PDF" : (arabicMode ? "نص" : "Text"))
+                        + "  •  "
+                        + currentMaterial.trim().length()
+                        + (arabicMode ? " حرف" : " characters")
+        );
+        sourceSummary.setTextColor(secondaryTextColor);
+        sourceSummary.setTextSize(12);
+        sourceSummary.setPadding(0, 0, 0, 14);
+        container.addView(sourceSummary);
 
         TextView countLabel = new TextView(this);
         countLabel.setText(
@@ -3339,6 +3364,10 @@ card.setForeground(
 
         container.addView(difficultyGroup);
 
+        ScrollView setupScroll = new ScrollView(this);
+        setupScroll.setFillViewport(true);
+        setupScroll.addView(container);
+
         AlertDialog dialog =
                 new AlertDialog.Builder(this)
                         .setTitle(
@@ -3346,7 +3375,7 @@ card.setForeground(
                                         ? "إعداد الاختبار"
                                         : "Quiz Setup"
                         )
-                        .setView(container)
+                        .setView(setupScroll)
                         .setNegativeButton(
                                 tr("Cancel"),
                                 null
