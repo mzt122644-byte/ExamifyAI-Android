@@ -2107,20 +2107,6 @@ dialog.getButton(
 
 dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         .setTypeface(null, Typeface.BOLD);
-        TextView dialogTitle =
-        dialog.findViewById(android.R.id.alertTitle);
-
-if (dialogTitle != null) {
-    dialogTitle.setTextColor(
-        darkMode
-                ? Color.WHITE
-                : Color.rgb(30, 41, 59)
-);
-    dialogTitle.setTypeface(
-            null,
-            android.graphics.Typeface.BOLD
-    );
-}
     }
     // ================= GENERATE QUIZ =================
 
