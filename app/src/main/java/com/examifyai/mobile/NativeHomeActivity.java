@@ -1069,24 +1069,66 @@ private void renderSelectedPage() {
 
     if (selectedPage == 0) {
 
+        // DASHBOARD HERO
+        LinearLayout welcomeCard = new LinearLayout(this);
+        welcomeCard.setOrientation(LinearLayout.VERTICAL);
+        welcomeCard.setPadding(22, 24, 22, 24);
+        applyDirection(welcomeCard);
+
+        GradientDrawable welcomeBackground = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{
+                        COLOR_NAVY,
+                        Color.rgb(49, 46, 129),
+                        Color.rgb(79, 70, 229)
+                }
+        );
+        welcomeBackground.setCornerRadius(26);
+        welcomeCard.setBackground(welcomeBackground);
+        welcomeCard.setElevation(7);
+
+        TextView welcomeEyebrow = new TextView(this);
+        welcomeEyebrow.setText(tr("⚔️ YOUR LEARNING JOURNEY"));
+        welcomeEyebrow.setTextSize(10);
+        welcomeEyebrow.setLetterSpacing(0.08f);
+        welcomeEyebrow.setTextColor(COLOR_GOLD);
+        welcomeEyebrow.setTypeface(null, Typeface.BOLD);
+        applyDirection(welcomeEyebrow);
+        welcomeCard.addView(welcomeEyebrow);
+
         TextView welcome = new TextView(this);
         welcome.setText(tr("Welcome Back!"));
-        welcome.setTextSize(27);
-        welcome.setTextColor(textColor);
+        welcome.setTextSize(26);
+        welcome.setTextColor(Color.WHITE);
         welcome.setTypeface(null, Typeface.BOLD);
-        welcome.setPadding(0, 28, 0, 5);
+        welcome.setPadding(0, 10, 0, 5);
         applyDirection(welcome);
-
-        content.addView(welcome);
+        welcomeCard.addView(welcome);
 
         TextView description = new TextView(this);
         description.setText(tr("Ready to test your knowledge?"));
         description.setTextSize(14);
-        description.setTextColor(secondaryTextColor);
-        description.setPadding(0, 0, 0, 20);
+        description.setTextColor(Color.rgb(226, 232, 255));
+        description.setPadding(0, 2, 0, 12);
         applyDirection(description);
+        welcomeCard.addView(description);
 
-        content.addView(description);
+        TextView slogan = new TextView(this);
+        slogan.setText(tr("Learn. Challenge. Level Up."));
+        slogan.setTextSize(12);
+        slogan.setTextColor(Color.WHITE);
+        slogan.setTypeface(null, Typeface.BOLD);
+        slogan.setPadding(0, 10, 0, 0);
+        applyDirection(slogan);
+        welcomeCard.addView(slogan);
+
+        LinearLayout.LayoutParams welcomeParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+        welcomeParams.setMargins(0, 20, 0, 8);
+        content.addView(welcomeCard, welcomeParams);
 
         addDashboard(content);
     }
@@ -2326,7 +2368,8 @@ activeBackground.setStroke(
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
-        card.setPadding(8, 18, 8, 18);
+        card.setPadding(10, 16, 10, 16);
+        card.setMinimumHeight(132);
 
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(cardColor);
@@ -2337,28 +2380,32 @@ activeBackground.setStroke(
                         ? Color.rgb(71, 85, 105)
                         : Color.rgb(226, 232, 240)
         );
-
         card.setBackground(shape);
-        card.setElevation(2);
+        card.setElevation(3);
 
         TextView iconView = new TextView(this);
         iconView.setText(icon);
-        iconView.setTextSize(24);
+        iconView.setTextSize(22);
         iconView.setGravity(Gravity.CENTER);
+        iconView.setPadding(0, 0, 0, 3);
 
         TextView valueView = new TextView(this);
         valueView.setText(value);
-        valueView.setTextSize(18);
+        valueView.setTextSize(19);
         valueView.setTextColor(accentColor);
         valueView.setTypeface(null, Typeface.BOLD);
         valueView.setGravity(Gravity.CENTER);
-        valueView.setPadding(0, 8, 0, 5);
+        valueView.setSingleLine(true);
+        valueView.setTextScaleX(0.96f);
+        valueView.setPadding(0, 7, 0, 5);
 
         TextView labelView = new TextView(this);
         labelView.setText(label);
         labelView.setTextSize(11);
         labelView.setTextColor(secondaryTextColor);
         labelView.setGravity(Gravity.CENTER);
+        labelView.setMaxLines(2);
+        labelView.setLineSpacing(1, 1.0f);
 
         card.addView(iconView);
         card.addView(valueView);
@@ -2370,9 +2417,7 @@ activeBackground.setStroke(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         1
                 );
-
         params.setMargins(5, 5, 5, 10);
-
         row.addView(card, params);
     }
 
