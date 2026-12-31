@@ -875,6 +875,14 @@ public void onBackPressed() {
             response.close();
 
             if (!response.isSuccessful()) {
+                int statusCode = response.code();
+                if (statusCode == 401 || statusCode == 403) {
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed()) {
+                            logout();
+                        }
+                    });
+                }
                 return;
             }
 
@@ -2793,7 +2801,6 @@ activeBackground.setStroke(
 
         if (studyDays.isEmpty()) return new int[]{0, 0};
 
-        long oneDay = 24L * 60L * 60L * 1000L;
         calendar = Calendar.getInstance();
         calendar.set(Calendar.HOUR_OF_DAY, 0);
         calendar.set(Calendar.MINUTE, 0);
@@ -2802,33 +2809,45 @@ activeBackground.setStroke(
         long today = calendar.getTimeInMillis();
 
         long latestDay = ((TreeSet<Long>) studyDays).last();
-        if (latestDay < today - oneDay || latestDay > today) {
-            return new int[]{0, calculateBestStreak(studyDays, oneDay)};
+        Calendar latestCalendar = Calendar.getInstance();
+        latestCalendar.setTimeInMillis(latestDay);
+
+        Calendar yesterday = (Calendar) calendar.clone();
+        yesterday.add(Calendar.DAY_OF_MONTH, -1);
+        if (latestDay < yesterday.getTimeInMillis()
+                || latestDay > today) {
+            return new int[]{0, calculateBestStreak(studyDays)};
         }
 
-        long expectedDay = latestDay;
+        Calendar expectedDay = (Calendar) latestCalendar.clone();
         int current = 0;
-        while (studyDays.contains(expectedDay)) {
+        while (studyDays.contains(expectedDay.getTimeInMillis())) {
             current++;
-            expectedDay -= oneDay;
+            expectedDay.add(Calendar.DAY_OF_MONTH, -1);
         }
 
-        return new int[]{current, calculateBestStreak(studyDays, oneDay)};
+        return new int[]{current, calculateBestStreak(studyDays)};
     }
 
-    private int calculateBestStreak(Set<Long> studyDays, long oneDay) {
+    private int calculateBestStreak(Set<Long> studyDays) {
         int best = 0;
         int run = 0;
-        long previous = Long.MIN_VALUE;
+        Calendar previousDay = null;
 
         for (Long day : new TreeSet<>(studyDays)) {
-            if (previous != Long.MIN_VALUE && day - previous == oneDay) {
-                run++;
+            Calendar currentDay = Calendar.getInstance();
+            currentDay.setTimeInMillis(day);
+
+            if (previousDay != null) {
+                Calendar expectedNext = (Calendar) previousDay.clone();
+                expectedNext.add(Calendar.DAY_OF_MONTH, 1);
+                run = expectedNext.getTimeInMillis() == day ? run + 1 : 1;
             } else {
                 run = 1;
             }
+
             best = Math.max(best, run);
-            previous = day;
+            previousDay = currentDay;
         }
         return best;
     }
@@ -5880,8 +5899,17 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         setContentView(root);
 
+        if (currentUserId == null || currentUserId.isEmpty()) {
+            Toast.makeText(
+                    this,
+                    tr("Please sign in first."),
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
         Request request = new Request.Builder()
-                .url(PROFILES_URL + "?select=*")
+                .url(PROFILES_URL + "?id=eq." + currentUserId + "&select=*")
                 .addHeader("apikey", SUPABASE_KEY)
                 .addHeader("Authorization", "Bearer " + token)
                 .addHeader("Accept", "application/json")
@@ -5915,12 +5943,14 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                         response.body() != null
                                 ? response.body().string()
                                 : "";
+                boolean requestSuccessful = response.isSuccessful();
+                response.close();
 
                 runOnUiThread(() -> {
 
                     try {
 
-                        if (!response.isSuccessful()) {
+                        if (!requestSuccessful) {
 
                             Toast.makeText(
                                     NativeHomeActivity.this,
