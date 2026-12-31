@@ -569,6 +569,36 @@ case "Your Learning":
             case "Complete at least six quizzes to compare recent and previous performance.":
                 return "أكمل ستة اختبارات على الأقل لمقارنة أدائك الأخير بالسابق.";
 
+            case "All":
+                return "الكل";
+
+            case "Strong":
+                return "ممتاز";
+
+            case "Practice":
+                return "تدريب";
+
+            case "Needs review":
+                return "يحتاج مراجعة";
+
+            case "of":
+                return "من";
+
+            case "quizzes":
+                return "اختبارات";
+
+            case "No quizzes match this filter.":
+                return "لا توجد اختبارات تطابق هذا التصنيف.";
+
+            case "Strong result":
+                return "نتيجة ممتازة";
+
+            case "Keep practicing":
+                return "واصل التدريب";
+
+            case "Tap to review answers":
+                return "اضغط لمراجعة الإجابات";
+
             case "Light Mode":
                 return "الوضع الفاتح";
 
@@ -3810,6 +3840,11 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
     // ================= HISTORY SCREEN =================
 
     private void showHistory() {
+        showHistory(0);
+    }
+
+    // Filter: 0 = all, 1 = strong (80%+), 2 = practice (50-79%), 3 = needs review (<50%)
+    private void showHistory(int filter) {
 
         JSONArray history = getSavedHistory();
 
@@ -3820,49 +3855,123 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 tr("📜 Quiz History")
         );
 
+        LinearLayout filters = new LinearLayout(this);
+        filters.setOrientation(LinearLayout.HORIZONTAL);
+        filters.setGravity(Gravity.CENTER);
+        applyDirection(filters);
+
+        String[] filterLabels = {
+                tr("All"),
+                tr("Strong"),
+                tr("Practice"),
+                tr("Needs review")
+        };
+
+        for (int f = 0; f < filterLabels.length; f++) {
+            final int selectedFilter = f;
+            TextView filterButton = f == filter
+                    ? createPrimaryButton(filterLabels[f])
+                    : createSecondaryButton(filterLabels[f]);
+
+            filterButton.setTextSize(11);
+            filterButton.setPadding(5, 12, 5, 12);
+            LinearLayout.LayoutParams filterParams =
+                    new LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1
+                    );
+            filterParams.setMargins(3, 0, 3, 14);
+            filters.addView(filterButton, filterParams);
+
+            filterButton.setOnClickListener(
+                    v -> showHistory(selectedFilter)
+            );
+        }
+
+        root.addView(filters);
+
+        int matchingCount = 0;
+        for (int i = 0; i < history.length(); i++) {
+            JSONObject item = history.optJSONObject(i);
+            if (item == null) continue;
+
+            int percentage = item.optInt("percentage", 0);
+            boolean matches = filter == 0
+                    || (filter == 1 && percentage >= 80)
+                    || (filter == 2 && percentage >= 50 && percentage < 80)
+                    || (filter == 3 && percentage < 50);
+
+            if (matches) matchingCount++;
+        }
+
+        TextView countLabel = new TextView(this);
+        countLabel.setText(
+                matchingCount + " " + tr("of") + " " + history.length()
+                        + " " + tr("quizzes")
+        );
+        countLabel.setTextSize(12);
+        countLabel.setTextColor(secondaryTextColor);
+        countLabel.setPadding(3, 0, 3, 12);
+        root.addView(countLabel);
+
         if (history.length() == 0) {
 
             TextView empty = new TextView(this);
-
-            empty.setText(
-                    tr("No quizzes yet.")
-            );
-
+            empty.setText(tr("No quizzes yet."));
             empty.setTextColor(secondaryTextColor);
             empty.setTextSize(16);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(15, 50, 15, 50);
-
             root.addView(empty);
+
+        } else if (matchingCount == 0) {
+
+            TextView emptyFilter = new TextView(this);
+            emptyFilter.setText(tr("No quizzes match this filter."));
+            emptyFilter.setTextColor(secondaryTextColor);
+            emptyFilter.setTextSize(14);
+            emptyFilter.setGravity(Gravity.CENTER);
+            emptyFilter.setPadding(15, 35, 15, 35);
+            root.addView(emptyFilter);
 
         } else {
 
             for (int i = history.length() - 1; i >= 0; i--) {
 
-                JSONObject item =
-                        history.optJSONObject(i);
-
+                JSONObject item = history.optJSONObject(i);
                 if (item == null) continue;
 
                 final int index = i;
+                int score = item.optInt("score", 0);
+                int total = item.optInt("total", 0);
+                int percentage = item.optInt("percentage", 0);
 
-                int score =
-                        item.optInt("score", 0);
+                boolean matches = filter == 0
+                        || (filter == 1 && percentage >= 80)
+                        || (filter == 2 && percentage >= 50 && percentage < 80)
+                        || (filter == 3 && percentage < 50);
 
-                int total =
-                        item.optInt("total", 0);
+                if (!matches) continue;
 
-                int percentage =
-                        item.optInt("percentage", 0);
+                int statusColor = percentage >= 80
+                        ? COLOR_SUCCESS
+                        : percentage >= 50
+                                ? COLOR_GOLD
+                                : Color.rgb(220, 70, 70);
 
-                LinearLayout card =
-                        new LinearLayout(this);
+                String statusText = percentage >= 80
+                        ? tr("Strong result")
+                        : percentage >= 50
+                                ? tr("Keep practicing")
+                                : tr("Needs review");
 
-                card.setOrientation(
-                        LinearLayout.VERTICAL
-                );
-
+                LinearLayout card = new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
                 card.setPadding(18, 18, 18, 18);
+                card.setClickable(true);
+                card.setFocusable(true);
+                applyDirection(card);
 
                 card.setBackground(
                         createRoundedBackground(
@@ -3873,45 +3982,81 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                                 18
                         )
                 );
+                card.setElevation(2);
 
                 TextView title = new TextView(this);
-
-                title.setText(
-                        tr("Quiz") + " "
-                                + (index + 1)
-                );
-
+                title.setText(tr("Quiz") + " " + (index + 1));
                 title.setTextColor(textColor);
-                title.setTextSize(17);
+                title.setTextSize(16);
                 title.setTypeface(null, Typeface.BOLD);
-
+                applyDirection(title);
                 card.addView(title);
 
                 TextView scoreText = new TextView(this);
-
                 scoreText.setText(
-                        score + " / " + total
-                                + "   •   " + percentage + "%"
+                        score + " / " + total + "   •   " + percentage + "%"
                 );
-
                 scoreText.setTextColor(COLOR_INDIGO);
                 scoreText.setTextSize(15);
+                scoreText.setTypeface(null, Typeface.BOLD);
                 scoreText.setPadding(0, 8, 0, 5);
-
+                applyDirection(scoreText);
                 card.addView(scoreText);
 
-                TextView date = new TextView(this);
-
-                date.setText(
-                        formatProfileDate(
-                                item.optLong("date", 0)
-                        )
+                ProgressBar resultProgress = new ProgressBar(
+                        this,
+                        null,
+                        android.R.attr.progressBarStyleHorizontal
                 );
+                resultProgress.setMax(100);
+                resultProgress.setProgress(Math.max(0, Math.min(100, percentage)));
 
+                if (android.os.Build.VERSION.SDK_INT >= 21) {
+                    resultProgress.setProgressTintList(
+                            android.content.res.ColorStateList.valueOf(statusColor)
+                    );
+                    resultProgress.setProgressBackgroundTintList(
+                            android.content.res.ColorStateList.valueOf(
+                                    darkMode
+                                            ? Color.rgb(71, 85, 105)
+                                            : Color.rgb(226, 232, 240)
+                            )
+                    );
+                }
+
+                LinearLayout.LayoutParams progressParams =
+                        new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                9
+                        );
+                progressParams.setMargins(0, 5, 0, 8);
+                card.addView(resultProgress, progressParams);
+
+                TextView status = new TextView(this);
+                status.setText(statusText);
+                status.setTextColor(statusColor);
+                status.setTextSize(12);
+                status.setTypeface(null, Typeface.BOLD);
+                applyDirection(status);
+                card.addView(status);
+
+                TextView date = new TextView(this);
+                date.setText(
+                        formatProfileDate(item.optLong("date", 0))
+                );
                 date.setTextColor(secondaryTextColor);
                 date.setTextSize(12);
-
+                date.setPadding(0, 7, 0, 0);
+                applyDirection(date);
                 card.addView(date);
+
+                TextView openHint = new TextView(this);
+                openHint.setText(tr("Tap to review answers"));
+                openHint.setTextColor(secondaryTextColor);
+                openHint.setTextSize(11);
+                openHint.setPadding(0, 8, 0, 0);
+                applyDirection(openHint);
+                card.addView(openHint);
 
                 card.setOnClickListener(
                         v -> showSavedQuizDetails(index)
@@ -3922,9 +4067,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                                 LinearLayout.LayoutParams.MATCH_PARENT,
                                 LinearLayout.LayoutParams.WRAP_CONTENT
                         );
-
                 params.setMargins(0, 0, 0, 12);
-
                 root.addView(card, params);
             }
         }
