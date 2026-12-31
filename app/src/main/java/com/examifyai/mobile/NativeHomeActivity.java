@@ -979,6 +979,61 @@ if (!currentUserId.isEmpty()) {
         );
     }
 
+    // ================= FIRST-LAUNCH ONBOARDING =================
+
+    private void showFirstLaunchOnboarding() {
+
+        SharedPreferences onboardingPrefs =
+                getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE);
+
+        if (onboardingPrefs.getBoolean("onboarding_completed", false)) {
+            return;
+        }
+
+        // Mark it before showing to avoid duplicate dialogs after recreation.
+        onboardingPrefs.edit()
+                .putBoolean("onboarding_completed", true)
+                .apply();
+
+        String message = arabicMode
+                ? "مرحباً بك في EXAMIFY AI!\n\n"
+                    + "📚 1. اختر مصدر التعلم: ملف PDF أو نص تكتبه بنفسك.\n\n"
+                    + "⚙️ 2. اضبط عدد الأسئلة ومستوى الصعوبة.\n\n"
+                    + "🏆 3. أجب عن الاختبار، راجع أخطاءك، واجمع XP لفتح الرتب والشارات."
+                : "Welcome to EXAMIFY AI!\n\n"
+                    + "📚 1. Choose your study source: a PDF or your own text.\n\n"
+                    + "⚙️ 2. Set the question count and difficulty.\n\n"
+                    + "🏆 3. Take the quiz, review mistakes, and earn XP to unlock ranks and badges.";
+
+        AlertDialog onboarding = new AlertDialog.Builder(this)
+                .setTitle(arabicMode ? "⚔️ رحلتك تبدأ الآن" : "⚔️ Your journey starts here")
+                .setMessage(message)
+                .setCancelable(true)
+                .setPositiveButton(
+                        arabicMode ? "لنبدأ" : "Let's Start",
+                        (dialog, which) -> {
+                            selectedPage = 1;
+                            renderSelectedPage();
+                        }
+                )
+                .setNegativeButton(
+                        arabicMode ? "لاحقاً" : "Maybe Later",
+                        null
+                )
+                .create();
+
+        onboarding.setOnShowListener(dialog -> {
+            onboarding.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setTextColor(Color.rgb(79, 70, 229));
+            onboarding.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setTypeface(null, Typeface.BOLD);
+            onboarding.getButton(AlertDialog.BUTTON_NEGATIVE)
+                    .setTextColor(secondaryTextColor);
+        });
+
+        onboarding.show();
+    }
+
     // ================= HOME SCREEN =================
 
 private void buildHomeScreen() {
@@ -1037,6 +1092,7 @@ navBackground.setStroke(
     setContentView(mainRoot);
 
     renderSelectedPage();
+    showFirstLaunchOnboarding();
 }
 
 
