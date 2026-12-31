@@ -4222,7 +4222,25 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             JSONObject question =
                     currentQuestions.optJSONObject(i);
 
-            if (question == null) continue;
+            if (question == null) {
+                // Preserve the question count and review alignment even if
+                // the AI response contains a malformed/null question item.
+                JSONObject unavailableItem = new JSONObject();
+                try {
+                    unavailableItem.put(
+                            "question",
+                            arabicMode ? "سؤال غير متاح" : "Question unavailable"
+                    );
+                    unavailableItem.put("options", new JSONArray());
+                    unavailableItem.put("selected", "");
+                    unavailableItem.put("correct", -1);
+                    unavailableItem.put("correct_text", "");
+                    unavailableItem.put("is_correct", false);
+                    unavailableItem.put("explanation", "");
+                    quizReview.put(unavailableItem);
+                } catch (Exception ignored) {}
+                continue;
+            }
 
             String selected =
                     selectedAnswers == null || i >= selectedAnswers.length
