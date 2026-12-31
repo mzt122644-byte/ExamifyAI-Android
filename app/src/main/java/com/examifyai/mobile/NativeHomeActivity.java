@@ -896,10 +896,12 @@ if (!currentUserId.isEmpty()) {
                         .apply();
 
      runOnUiThread(() -> {
-    if (!isFinishing()) {
+    if (!isFinishing() && !isDestroyed()) {
         updateThemeColors();
 
-        if (selectedPage == 0 && pageContainer != null) {
+        // XP and rank data are used on Dashboard and Learning pages.
+        // Refresh whichever page is currently visible after server sync.
+        if (pageContainer != null) {
             renderSelectedPage();
         }
     }
