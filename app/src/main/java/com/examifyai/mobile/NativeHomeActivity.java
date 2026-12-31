@@ -2038,10 +2038,12 @@ card.setForeground(
         dialog.show();
 
 if (dialog.getWindow() != null) {
-    dialog.getWindow().setBackgroundDrawableResource(
-            darkMode
-        ? Color.rgb(30, 41, 59)
-        : Color.WHITE
+        dialog.getWindow().setBackgroundDrawable(
+            new android.graphics.drawable.ColorDrawable(
+                    darkMode
+                            ? Color.rgb(30, 41, 59)
+                            : Color.WHITE
+            )
     );
 }
     
