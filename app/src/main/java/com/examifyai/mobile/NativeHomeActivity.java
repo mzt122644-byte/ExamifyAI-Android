@@ -770,9 +770,14 @@ protected void onSaveInstanceState(Bundle outState) {
 }
     private void loadCurrentUserId() {
 
+    SharedPreferences sessionPrefs =
+            getSharedPreferences(SESSION_PREFS, MODE_PRIVATE);
+    currentUserId = sessionPrefs.getString("user_id", "");
+
     String token = getAccessToken();
 
     if (token == null || token.isEmpty()) {
+        currentUserId = "";
         return;
     }
 
@@ -815,6 +820,10 @@ protected void onSaveInstanceState(Bundle outState) {
         user.optString("id", "");
 
 if (!currentUserId.isEmpty()) {
+    getSharedPreferences(SESSION_PREFS, MODE_PRIVATE)
+            .edit()
+            .putString("user_id", currentUserId)
+            .apply();
     loadXPFromSupabase();
 }
 
@@ -4318,15 +4327,17 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
             history.put(result);
 
-            getSharedPreferences(
-                    HISTORY_PREFS,
-                    MODE_PRIVATE
-            ).edit()
-                    .putString(
-                            HISTORY_KEY,
-                            history.toString()
-                    )
-                    .apply();
+            if (currentUserId != null && !currentUserId.isEmpty()) {
+                getSharedPreferences(
+                        HISTORY_PREFS + "_" + currentUserId,
+                        MODE_PRIVATE
+                ).edit()
+                        .putString(
+                                HISTORY_KEY,
+                                history.toString()
+                        )
+                        .apply();
+            }
 
             int earnedXP =
                     10 + (currentScore * 5);
@@ -4515,8 +4526,14 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
     private JSONArray getSavedHistory() {
 
+        // Keep quiz history isolated between signed-in accounts.
+        if (currentUserId == null || currentUserId.isEmpty()) {
+            return new JSONArray();
+        }
+
+        String accountHistoryPrefs = HISTORY_PREFS + "_" + currentUserId;
         String saved = getSharedPreferences(
-                HISTORY_PREFS,
+                accountHistoryPrefs,
                 MODE_PRIVATE
         ).getString(
                 HISTORY_KEY,
