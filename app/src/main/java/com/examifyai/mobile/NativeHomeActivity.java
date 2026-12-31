@@ -33,6 +33,9 @@ import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.Calendar;
+import java.util.Set;
+import java.util.TreeSet;
 import java.io.InputStream;
 
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
@@ -557,6 +560,22 @@ case "Your Learning":
                 return "مفتوح";
             case "achievements unlocked":
                 return "إنجازات مفتوحة";
+            case "On Fire":
+                return "على أوج الحماس";
+            case "Study for 3 consecutive days":
+                return "تعلّم لمدة 3 أيام متتالية";
+            case "🔥 Learning Streak":
+                return "🔥 سلسلة التعلم";
+            case "Current streak":
+                return "السلسلة الحالية";
+            case "Best streak":
+                return "أفضل سلسلة";
+            case "days":
+                return "أيام";
+            case "Keep learning today to maintain your streak!":
+                return "واصل التعلم اليوم للحفاظ على سلسلتك!";
+            case "Complete a quiz to start your streak.":
+                return "أكمل اختباراً لبدء سلسلة التعلم.";
             case "Learning tools":
                 return "أدوات التعلم";
 
@@ -1183,6 +1202,11 @@ private void renderSelectedPage() {
 
         content.addView(learningSecondRow);
 
+        // LEARNING STREAK
+        int[] streakStats = getLearningStreakStats(learningHistory);
+        int currentStreak = streakStats[0];
+        int bestStreak = streakStats[1];
+
         // ACHIEVEMENTS OVERVIEW
         addSectionTitle(
                 content,
@@ -1204,7 +1228,7 @@ private void renderSelectedPage() {
         };
         String[] achievementTitles = {
                 "First Steps", "Consistent Learner", "Dedicated Scholar",
-                "Sharp Shooter", "Perfect Run", "Rising Hero"
+                "Sharp Shooter", "Perfect Run", "Rising Hero", "On Fire"
         };
         String[] achievementDescriptions = {
                 "Complete your first quiz",
@@ -1212,7 +1236,8 @@ private void renderSelectedPage() {
                 "Complete 10 quizzes",
                 "Reach 80% overall accuracy",
                 "Get a 100% quiz score",
-                "Earn 100 XP"
+                "Earn 100 XP",
+                "Study for 3 consecutive days"
         };
         int[] achievementProgress = {
                 Math.min(achievementCount, 1),
@@ -1220,9 +1245,10 @@ private void renderSelectedPage() {
                 Math.min(achievementCount, 10),
                 learningAccuracy >= 80 ? 1 : 0,
                 Math.min(perfectQuizzes, 1),
-                Math.min(getTotalXP(), 100)
+                Math.min(getTotalXP(), 100),
+                Math.min(currentStreak, 3)
         };
-        int[] achievementTargets = {1, 5, 10, 1, 1, 100};
+        int[] achievementTargets = {1, 5, 10, 1, 1, 100, 3};
 
         LinearLayout achievementCard = new LinearLayout(this);
         achievementCard.setOrientation(LinearLayout.VERTICAL);
@@ -1340,6 +1366,55 @@ private void renderSelectedPage() {
                 );
         achievementParams.setMargins(0, 0, 0, 18);
         content.addView(achievementCard, achievementParams);
+
+        // STREAK SUMMARY CARD
+        LinearLayout streakCard = new LinearLayout(this);
+        streakCard.setOrientation(LinearLayout.VERTICAL);
+        streakCard.setPadding(18, 16, 18, 16);
+        GradientDrawable streakBackground = new GradientDrawable();
+        streakBackground.setColor(cardColor);
+        streakBackground.setCornerRadius(18);
+        streakBackground.setStroke(1, darkMode
+                ? Color.rgb(71, 85, 105)
+                : Color.rgb(226, 232, 240));
+        streakCard.setBackground(streakBackground);
+        streakCard.setElevation(2);
+
+        TextView streakTitle = new TextView(this);
+        streakTitle.setText(tr("🔥 Learning Streak"));
+        streakTitle.setTextColor(textColor);
+        streakTitle.setTextSize(16);
+        streakTitle.setTypeface(null, Typeface.BOLD);
+        streakCard.addView(streakTitle);
+
+        LinearLayout streakValues = new LinearLayout(this);
+        streakValues.setOrientation(LinearLayout.HORIZONTAL);
+        streakValues.setPadding(0, 12, 0, 8);
+        applyDirection(streakValues);
+
+        addDashboardCard(streakValues, "🔥",
+                String.valueOf(currentStreak) + " " + tr("days"),
+                tr("Current streak"), COLOR_GOLD);
+        addDashboardCard(streakValues, "🏆",
+                String.valueOf(bestStreak) + " " + tr("days"),
+                tr("Best streak"), COLOR_INDIGO);
+        streakCard.addView(streakValues);
+
+        TextView streakHint = new TextView(this);
+        streakHint.setText(tr(currentStreak > 0
+                ? "Keep learning today to maintain your streak!"
+                : "Complete a quiz to start your streak."));
+        streakHint.setTextColor(secondaryTextColor);
+        streakHint.setTextSize(12);
+        streakHint.setPadding(2, 5, 2, 0);
+        streakCard.addView(streakHint);
+
+        LinearLayout.LayoutParams streakParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+        streakParams.setMargins(0, 0, 0, 18);
+        content.addView(streakCard, streakParams);
 
         addSectionTitle(
                 content,
@@ -2003,6 +2078,71 @@ activeBackground.setStroke(
                 layout.addView(activityCard, activityParams);
             }
         }
+    }
+
+
+    // ================= LEARNING STREAK CALCULATION =================
+
+    private int[] getLearningStreakStats(JSONArray history) {
+
+        Set<Long> studyDays = new TreeSet<>();
+        Calendar calendar = Calendar.getInstance();
+
+        for (int i = 0; i < history.length(); i++) {
+            JSONObject item = history.optJSONObject(i);
+            if (item == null) continue;
+
+            long timestamp = item.optLong("date", 0);
+            if (timestamp <= 0) continue;
+
+            calendar.setTimeInMillis(timestamp);
+            calendar.set(Calendar.HOUR_OF_DAY, 0);
+            calendar.set(Calendar.MINUTE, 0);
+            calendar.set(Calendar.SECOND, 0);
+            calendar.set(Calendar.MILLISECOND, 0);
+            studyDays.add(calendar.getTimeInMillis());
+        }
+
+        if (studyDays.isEmpty()) return new int[]{0, 0};
+
+        long oneDay = 24L * 60L * 60L * 1000L;
+        calendar = Calendar.getInstance();
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        long today = calendar.getTimeInMillis();
+
+        long latestDay = ((TreeSet<Long>) studyDays).last();
+        if (latestDay < today - oneDay || latestDay > today) {
+            return new int[]{0, calculateBestStreak(studyDays, oneDay)};
+        }
+
+        long expectedDay = latestDay;
+        int current = 0;
+        while (studyDays.contains(expectedDay)) {
+            current++;
+            expectedDay -= oneDay;
+        }
+
+        return new int[]{current, calculateBestStreak(studyDays, oneDay)};
+    }
+
+    private int calculateBestStreak(Set<Long> studyDays, long oneDay) {
+        int best = 0;
+        int run = 0;
+        long previous = Long.MIN_VALUE;
+
+        for (Long day : new TreeSet<>(studyDays)) {
+            if (previous != Long.MIN_VALUE && day - previous == oneDay) {
+                run++;
+            } else {
+                run = 1;
+            }
+            best = Math.max(best, run);
+            previous = day;
+        }
+        return best;
     }
 
     // ================= STATISTIC CARD =================
