@@ -2349,7 +2349,7 @@ activeBackground.setStroke(
             }
         }
 
-        String prefsName = currentUserId == null
+        String prefsName = currentUserId == null || currentUserId.isEmpty()
                 ? null : "ExamifyDailyQuests_" + currentUserId;
         SharedPreferences questPrefs = prefsName == null
                 ? null : getSharedPreferences(prefsName, MODE_PRIVATE);
