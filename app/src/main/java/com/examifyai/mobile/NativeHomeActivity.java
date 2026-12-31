@@ -997,6 +997,171 @@ private void renderSelectedPage() {
                 tr("📚 Your Learning")
         );
 
+        // LEARNING OVERVIEW
+
+        JSONArray learningHistory = getSavedHistory();
+        int learningCorrect = 0;
+        int learningQuestions = 0;
+        int learningBest = 0;
+
+        for (int i = 0; i < learningHistory.length(); i++) {
+            JSONObject learningItem = learningHistory.optJSONObject(i);
+            if (learningItem == null) continue;
+
+            learningCorrect += learningItem.optInt("score", 0);
+            learningQuestions += learningItem.optInt("total", 0);
+            learningBest = Math.max(
+                    learningBest,
+                    learningItem.optInt("percentage", 0)
+            );
+        }
+
+        int learningAccuracy = learningQuestions == 0
+                ? 0
+                : learningCorrect * 100 / learningQuestions;
+
+        TextView learningIntro = new TextView(this);
+        learningIntro.setText(tr("Your learning at a glance"));
+        learningIntro.setTextSize(14);
+        learningIntro.setTextColor(secondaryTextColor);
+        learningIntro.setPadding(0, 0, 0, 12);
+        applyDirection(learningIntro);
+        content.addView(learningIntro);
+
+        LinearLayout learningStatsRow = new LinearLayout(this);
+        learningStatsRow.setOrientation(LinearLayout.HORIZONTAL);
+        applyDirection(learningStatsRow);
+
+        addDashboardCard(
+                learningStatsRow,
+                "📝",
+                String.valueOf(learningHistory.length()),
+                tr("Quizzes"),
+                COLOR_INDIGO
+        );
+
+        addDashboardCard(
+                learningStatsRow,
+                "🎯",
+                learningAccuracy + "%",
+                tr("Accuracy"),
+                COLOR_SUCCESS
+        );
+
+        content.addView(learningStatsRow);
+
+        LinearLayout learningSecondRow = new LinearLayout(this);
+        learningSecondRow.setOrientation(LinearLayout.HORIZONTAL);
+        applyDirection(learningSecondRow);
+
+        addDashboardCard(
+                learningSecondRow,
+                "🏆",
+                learningBest + "%",
+                tr("Best score"),
+                COLOR_GOLD
+        );
+
+        addDashboardCard(
+                learningSecondRow,
+                "⭐",
+                getTotalXP() + " XP",
+                tr("Total XP"),
+                COLOR_INDIGO
+        );
+
+        content.addView(learningSecondRow);
+
+        addSectionTitle(
+                content,
+                tr("📊 Recent performance")
+        );
+
+        if (learningHistory.length() == 0) {
+            TextView learningEmpty = new TextView(this);
+            learningEmpty.setText(tr("Complete your first quiz to see your progress here."));
+            learningEmpty.setTextSize(13);
+            learningEmpty.setTextColor(secondaryTextColor);
+            learningEmpty.setGravity(Gravity.CENTER);
+            learningEmpty.setPadding(16, 24, 16, 24);
+            content.addView(learningEmpty);
+        } else {
+            int trendCount = Math.min(5, learningHistory.length());
+
+            for (int i = learningHistory.length() - trendCount;
+                 i < learningHistory.length(); i++) {
+
+                JSONObject trendItem = learningHistory.optJSONObject(i);
+                if (trendItem == null) continue;
+
+                int trendScore = trendItem.optInt("percentage", 0);
+
+                LinearLayout trendRow = new LinearLayout(this);
+                trendRow.setOrientation(LinearLayout.HORIZONTAL);
+                trendRow.setGravity(Gravity.CENTER_VERTICAL);
+                trendRow.setPadding(0, 7, 0, 7);
+                applyDirection(trendRow);
+
+                TextView trendLabel = new TextView(this);
+                trendLabel.setText(tr("Quiz") + " " + (i + 1));
+                trendLabel.setTextSize(12);
+                trendLabel.setTextColor(secondaryTextColor);
+                trendRow.addView(
+                        trendLabel,
+                        new LinearLayout.LayoutParams(
+                                62,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+                );
+
+                ProgressBar trendBar = new ProgressBar(
+                        this,
+                        null,
+                        android.R.attr.progressBarStyleHorizontal
+                );
+                trendBar.setMax(100);
+                trendBar.setProgress(Math.max(0, Math.min(100, trendScore)));
+
+                if (android.os.Build.VERSION.SDK_INT >= 21) {
+                    trendBar.setProgressTintList(
+                            android.content.res.ColorStateList.valueOf(
+                                    trendScore >= 70 ? COLOR_SUCCESS : COLOR_INDIGO
+                            )
+                    );
+                    trendBar.setProgressBackgroundTintList(
+                            android.content.res.ColorStateList.valueOf(
+                                    darkMode
+                                            ? Color.rgb(71, 85, 105)
+                                            : Color.rgb(226, 232, 240)
+                            )
+                    );
+                }
+
+                LinearLayout.LayoutParams trendBarParams =
+                        new LinearLayout.LayoutParams(
+                                0,
+                                9,
+                                1
+                        );
+                trendBarParams.setMargins(8, 0, 8, 0);
+                trendRow.addView(trendBar, trendBarParams);
+
+                TextView trendValue = new TextView(this);
+                trendValue.setText(trendScore + "%");
+                trendValue.setTextSize(12);
+                trendValue.setTextColor(textColor);
+                trendValue.setTypeface(null, Typeface.BOLD);
+                trendRow.addView(trendValue);
+
+                content.addView(trendRow);
+            }
+        }
+
+        addSectionTitle(
+                content,
+                tr("Learning tools")
+        );
+
         addActionCard(
                 content,
                 tr("📈 My Results"),
