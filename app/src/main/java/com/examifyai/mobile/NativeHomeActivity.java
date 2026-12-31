@@ -527,6 +527,36 @@ case "Your Learning":
             case "Complete your first quiz to see your progress here.":
                 return "أكمل اختبارك الأول لعرض تقدمك هنا.";
 
+            case "🏅 Achievements":
+                return "🏅 الإنجازات";
+            case "First Steps":
+                return "البداية الأولى";
+            case "Consistent Learner":
+                return "متعلم مثابر";
+            case "Dedicated Scholar":
+                return "طالب مجتهد";
+            case "Sharp Shooter":
+                return "دقة التصويب";
+            case "Perfect Run":
+                return "النتيجة المثالية";
+            case "Rising Hero":
+                return "البطل الصاعد";
+            case "Complete your first quiz":
+                return "أكمل اختبارك الأول";
+            case "Complete 5 quizzes":
+                return "أكمل 5 اختبارات";
+            case "Complete 10 quizzes":
+                return "أكمل 10 اختبارات";
+            case "Reach 80% overall accuracy":
+                return "حقق دقة إجمالية تبلغ 80%";
+            case "Get a 100% quiz score":
+                return "احصل على نتيجة 100% في اختبار";
+            case "Earn 100 XP":
+                return "اجمع 100 XP";
+            case "Unlocked":
+                return "مفتوح";
+            case "achievements unlocked":
+                return "إنجازات مفتوحة";
             case "Learning tools":
                 return "أدوات التعلم";
 
@@ -1152,6 +1182,164 @@ private void renderSelectedPage() {
         );
 
         content.addView(learningSecondRow);
+
+        // ACHIEVEMENTS OVERVIEW
+        addSectionTitle(
+                content,
+                tr("🏅 Achievements")
+        );
+
+        int achievementCount = learningHistory.length();
+        int perfectQuizzes = 0;
+        for (int i = 0; i < learningHistory.length(); i++) {
+            JSONObject achievementItem = learningHistory.optJSONObject(i);
+            if (achievementItem != null
+                    && achievementItem.optInt("percentage", 0) >= 100) {
+                perfectQuizzes++;
+            }
+        }
+
+        String[] achievementIcons = {
+                "🚀", "📚", "⚔️", "🎯", "💯", "⭐"
+        };
+        String[] achievementTitles = {
+                "First Steps", "Consistent Learner", "Dedicated Scholar",
+                "Sharp Shooter", "Perfect Run", "Rising Hero"
+        };
+        String[] achievementDescriptions = {
+                "Complete your first quiz",
+                "Complete 5 quizzes",
+                "Complete 10 quizzes",
+                "Reach 80% overall accuracy",
+                "Get a 100% quiz score",
+                "Earn 100 XP"
+        };
+        int[] achievementProgress = {
+                Math.min(achievementCount, 1),
+                Math.min(achievementCount, 5),
+                Math.min(achievementCount, 10),
+                learningAccuracy >= 80 ? 1 : 0,
+                Math.min(perfectQuizzes, 1),
+                Math.min(getTotalXP(), 100)
+        };
+        int[] achievementTargets = {1, 5, 10, 1, 1, 100};
+
+        LinearLayout achievementCard = new LinearLayout(this);
+        achievementCard.setOrientation(LinearLayout.VERTICAL);
+        achievementCard.setPadding(16, 8, 16, 8);
+        GradientDrawable achievementBackground = new GradientDrawable();
+        achievementBackground.setColor(
+                darkMode ? Color.rgb(30, 41, 59) : Color.WHITE
+        );
+        achievementBackground.setCornerRadius(20);
+        achievementBackground.setStroke(
+                1,
+                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(226, 232, 240)
+        );
+        achievementCard.setBackground(achievementBackground);
+        achievementCard.setElevation(3);
+
+        int unlockedAchievements = 0;
+        for (int i = 0; i < achievementTitles.length; i++) {
+            boolean unlocked = achievementProgress[i] >= achievementTargets[i];
+            if (unlocked) unlockedAchievements++;
+
+            LinearLayout achievementRow = new LinearLayout(this);
+            achievementRow.setOrientation(LinearLayout.HORIZONTAL);
+            achievementRow.setGravity(Gravity.CENTER_VERTICAL);
+            achievementRow.setPadding(4, 12, 4, 12);
+            applyDirection(achievementRow);
+
+            TextView achievementIcon = new TextView(this);
+            achievementIcon.setText(achievementIcons[i]);
+            achievementIcon.setTextSize(25);
+            achievementIcon.setGravity(Gravity.CENTER);
+            achievementRow.addView(
+                    achievementIcon,
+                    new LinearLayout.LayoutParams(48, 48)
+            );
+
+            LinearLayout achievementInfo = new LinearLayout(this);
+            achievementInfo.setOrientation(LinearLayout.VERTICAL);
+            achievementInfo.setPadding(10, 0, 8, 0);
+
+            TextView achievementName = new TextView(this);
+            achievementName.setText(tr(achievementTitles[i]));
+            achievementName.setTextSize(14);
+            achievementName.setTypeface(null, Typeface.BOLD);
+            achievementName.setTextColor(
+                    unlocked ? COLOR_GOLD : textColor
+            );
+            achievementInfo.addView(achievementName);
+
+            TextView achievementDescription = new TextView(this);
+            achievementDescription.setText(
+                    tr(achievementDescriptions[i])
+            );
+            achievementDescription.setTextSize(11);
+            achievementDescription.setTextColor(secondaryTextColor);
+            achievementInfo.addView(achievementDescription);
+
+            TextView achievementStatus = new TextView(this);
+            achievementStatus.setText(
+                    unlocked
+                            ? "✓ " + tr("Unlocked")
+                            : achievementProgress[i] + "/" + achievementTargets[i]
+            );
+            achievementStatus.setTextSize(11);
+            achievementStatus.setTypeface(null, Typeface.BOLD);
+            achievementStatus.setTextColor(
+                    unlocked ? COLOR_SUCCESS : secondaryTextColor
+            );
+            achievementStatus.setGravity(Gravity.CENTER);
+
+            achievementRow.addView(
+                    achievementInfo,
+                    new LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1
+                    )
+            );
+            achievementRow.addView(achievementStatus);
+            achievementCard.addView(achievementRow);
+
+            if (i < achievementTitles.length - 1) {
+                View divider = new View(this);
+                divider.setBackgroundColor(
+                        darkMode
+                                ? Color.rgb(51, 65, 85)
+                                : Color.rgb(241, 245, 249)
+                );
+                achievementCard.addView(
+                        divider,
+                        new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                1
+                        )
+                );
+            }
+        }
+
+        TextView achievementSummary = new TextView(this);
+        achievementSummary.setText(
+                unlockedAchievements + " / " + achievementTitles.length
+                        + " " + tr("achievements unlocked")
+        );
+        achievementSummary.setTextSize(12);
+        achievementSummary.setTypeface(null, Typeface.BOLD);
+        achievementSummary.setTextColor(COLOR_GOLD);
+        achievementSummary.setGravity(Gravity.CENTER);
+        achievementSummary.setPadding(0, 12, 0, 8);
+        achievementCard.addView(achievementSummary);
+
+        LinearLayout.LayoutParams achievementParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+        achievementParams.setMargins(0, 0, 0, 18);
+        content.addView(achievementCard, achievementParams);
 
         addSectionTitle(
                 content,
