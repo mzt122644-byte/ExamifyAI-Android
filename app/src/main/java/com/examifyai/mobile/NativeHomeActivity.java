@@ -4674,9 +4674,14 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 tr("Home")
         );
 
-        homeButton.setOnClickListener(
-                v -> buildHomeScreen()
-        );
+        homeButton.setOnClickListener(v -> {
+            selectedPage = 0;
+            currentQuestions = null;
+            selectedAnswers = null;
+            quizReview = new JSONArray();
+            currentQuestionIndex = 0;
+            buildHomeScreen();
+        });
 
         root.addView(
                 homeButton,
@@ -5484,9 +5489,14 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         TextView backButton =
                 createPrimaryButton(tr("Home"));
 
-        backButton.setOnClickListener(
-                v -> buildHomeScreen()
-        );
+        backButton.setOnClickListener(v -> {
+            selectedPage = 0;
+            currentQuestions = null;
+            selectedAnswers = null;
+            quizReview = new JSONArray();
+            currentQuestionIndex = 0;
+            buildHomeScreen();
+        });
 
         root.addView(
                 backButton,
