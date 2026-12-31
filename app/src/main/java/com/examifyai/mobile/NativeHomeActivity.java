@@ -310,6 +310,21 @@ case "Your Learning":
             case "Correct answer: ":
                 return "الإجابة الصحيحة: ";
 
+            case "Your answer is correct.":
+                return "إجابتك صحيحة.";
+
+            case "Incorrect — correct answer:":
+                return "إجابة غير صحيحة — الإجابة الصحيحة:";
+
+            case "Exit quiz?":
+                return "الخروج من الاختبار؟";
+
+            case "Your progress in this quiz will be lost.":
+                return "سيتم فقدان تقدمك الحالي في هذا الاختبار.";
+
+            case "Exit Quiz":
+                return "الخروج من الاختبار";
+
             case "Not available":
                 return "غير متاحة";
 
@@ -768,6 +783,46 @@ protected void onSaveInstanceState(Bundle outState) {
 
     outState.putInt("selected_page", selectedPage);
 }
+
+@Override
+public void onBackPressed() {
+
+    // Prevent accidental loss of answers while a quiz is in progress.
+    if (currentQuestions != null
+            && selectedAnswers != null
+            && currentQuestionIndex < currentQuestions.length()) {
+
+        new AlertDialog.Builder(this)
+                .setTitle(tr("Exit quiz?"))
+                .setMessage(tr("Your progress in this quiz will be lost."))
+                .setNegativeButton(tr("Cancel"), null)
+                .setPositiveButton(tr("Exit Quiz"), (dialog, which) -> {
+                    currentQuestions = null;
+                    selectedAnswers = null;
+                    currentQuestionIndex = 0;
+                    buildHomeScreen();
+                })
+                .show();
+        return;
+    }
+
+    // Standalone screens (profile, results, history, review, settings)
+    // should return to the main dashboard instead of closing the app.
+    if (mainRoot != null && mainRoot.getParent() == null) {
+        selectedPage = 0;
+        buildHomeScreen();
+        return;
+    }
+
+    if (selectedPage != 0 && pageContainer != null) {
+        selectedPage = 0;
+        renderSelectedPage();
+        return;
+    }
+
+    super.onBackPressed();
+}
+
     private void loadCurrentUserId() {
 
     SharedPreferences sessionPrefs =
@@ -5218,8 +5273,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
             status.setText(
                     isCorrect
-                            ? "✓ " + tr("Correct answer:")
-                            : "✗ " + tr("Correct answer:")
+                            ? "✓ " + tr("Your answer is correct.")
+                            : "✗ " + tr("Incorrect — correct answer:")
             );
 
             status.setTextColor(
