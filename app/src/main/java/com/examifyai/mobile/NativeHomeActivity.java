@@ -518,6 +518,21 @@ case "Your Learning":
             case "Your Smart Learning Companion":
                 return "رفيقك الذكي للتعلم والتحدي";
 
+            case "Your learning at a glance":
+                return "ملخص رحلتك التعليمية";
+
+            case "📊 Recent performance":
+                return "📊 أداؤك الأخير";
+
+            case "Complete your first quiz to see your progress here.":
+                return "أكمل اختبارك الأول لعرض تقدمك هنا.";
+
+            case "Learning tools":
+                return "أدوات التعلم";
+
+            case "Total XP":
+                return "إجمالي XP";
+
             case "Light Mode":
                 return "الوضع الفاتح";
 
