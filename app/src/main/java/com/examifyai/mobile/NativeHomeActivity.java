@@ -2525,6 +2525,16 @@ card.setForeground(
                 true
         );
 
+        // Restore saved quiz defaults.
+        questionCount = prefs.getInt(
+                "default_question_count",
+                10
+        );
+        currentDifficulty = prefs.getString(
+                "default_difficulty",
+                "Medium"
+        );
+
         updateThemeColors();
     }
 
