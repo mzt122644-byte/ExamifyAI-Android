@@ -518,6 +518,10 @@ case "Your Learning":
 
             case "You reached the highest rank":
                 return "لقد وصلت إلى أعلى رتبة";
+            case "Navigation":
+                return "التنقل";
+            case "Preferences":
+                return "التفضيلات";
             case "Rookie":
                 return "مبتدئ";
             case "Bronze Warrior":
@@ -4895,19 +4899,47 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         sidebar.addView(logo);
 
-        TextView rank = new TextView(this);
-        rank.setText(
-                "⭐ " + getRankName()
-                        + "\nLEVEL " + getPlayerLevel()
-                        + "  •  " + getTotalXP() + " XP"
-        );
+        // PLAYER SUMMARY CARD
+        LinearLayout playerCard = new LinearLayout(this);
+        playerCard.setOrientation(LinearLayout.HORIZONTAL);
+        playerCard.setGravity(Gravity.CENTER_VERTICAL);
+        playerCard.setPadding(12, 14, 12, 14);
+        playerCard.setBackground(createRoundedBackground(
+                darkMode ? Color.rgb(30, 41, 59) : Color.rgb(241, 245, 249),
+                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(226, 232, 240),
+                18
+        ));
 
-        rank.setTextColor(COLOR_GOLD);
-        rank.setTextSize(15);
-        rank.setTypeface(null, Typeface.BOLD);
-        rank.setPadding(0, 10, 0, 25);
+        ImageView playerAvatar = new ImageView(this);
+        playerAvatar.setImageResource(getRankAvatarResource());
+        playerAvatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        playerAvatar.setLayoutParams(new LinearLayout.LayoutParams(62, 62));
+        playerCard.addView(playerAvatar);
 
-        sidebar.addView(rank);
+        LinearLayout playerInfo = new LinearLayout(this);
+        playerInfo.setOrientation(LinearLayout.VERTICAL);
+        playerInfo.setPadding(12, 0, 0, 0);
+
+        TextView playerRank = new TextView(this);
+        playerRank.setText(tr(getRankName()));
+        playerRank.setTextColor(textColor);
+        playerRank.setTextSize(15);
+        playerRank.setTypeface(null, Typeface.BOLD);
+        playerInfo.addView(playerRank);
+
+        TextView playerLevel = new TextView(this);
+        playerLevel.setText(tr("LEVEL") + " " + getPlayerLevel()
+                + "  •  " + getTotalXP() + " XP");
+        playerLevel.setTextColor(COLOR_GOLD);
+        playerLevel.setTextSize(12);
+        playerLevel.setPadding(0, 4, 0, 0);
+        playerInfo.addView(playerLevel);
+
+        playerCard.addView(playerInfo, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        sidebar.addView(playerCard);
+
+        addSidebarSectionLabel(sidebar, tr("Navigation"));
 
         addSidebarItem(
                 sidebar,
@@ -4949,6 +4981,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                     showHistory();
                 }
         );
+
+        addSidebarSectionLabel(sidebar, tr("Preferences"));
 
         addSidebarItem(
                 sidebar,
@@ -5047,6 +5081,20 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                     WindowManager.LayoutParams.MATCH_PARENT
             );
         }
+    }
+
+    private void addSidebarSectionLabel(
+            LinearLayout sidebar,
+            String title
+    ) {
+        TextView label = new TextView(this);
+        label.setText(title.toUpperCase(Locale.ROOT));
+        label.setTextColor(secondaryTextColor);
+        label.setTextSize(11);
+        label.setTypeface(null, Typeface.BOLD);
+        label.setLetterSpacing(0.08f);
+        label.setPadding(5, 22, 5, 10);
+        sidebar.addView(label);
     }
 
     // ================= SIDEBAR ITEM =================
@@ -5735,6 +5783,12 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 currentDifficulty =
                         selected.getTag().toString();
             }
+
+            getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
+                    .edit()
+                    .putInt("default_question_count", questionCount)
+                    .putString("default_difficulty", currentDifficulty)
+                    .apply();
 
             Toast.makeText(
                     this,
