@@ -799,6 +799,7 @@ public void onBackPressed() {
                 .setPositiveButton(tr("Exit Quiz"), (dialog, which) -> {
                     currentQuestions = null;
                     selectedAnswers = null;
+                    quizReview = new JSONArray();
                     currentQuestionIndex = 0;
                     buildHomeScreen();
                 })
@@ -3931,7 +3932,13 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                     )
                     .setPositiveButton(
                             arabicMode ? "خروج" : "Exit",
-                            (dialog, which) -> buildHomeScreen()
+                            (dialog, which) -> {
+                                currentQuestions = null;
+                                selectedAnswers = null;
+                                quizReview = new JSONArray();
+                                currentQuestionIndex = 0;
+                                buildHomeScreen();
+                            }
                     )
                     .show();
         });
