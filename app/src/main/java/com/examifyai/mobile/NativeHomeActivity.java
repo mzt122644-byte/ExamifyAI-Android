@@ -506,6 +506,15 @@ case "Your Learning":
             case "XP remaining for next rank":
                 return "XP المتبقية للرتبة التالية";
 
+            case "Progress to next rank":
+                return "التقدم نحو الرتبة التالية";
+
+            case "Maximum rank achieved":
+                return "تم بلوغ أعلى رتبة";
+
+            case "You reached the highest rank":
+                return "لقد وصلت إلى أعلى رتبة";
+
             case "Your Smart Learning Companion":
                 return "رفيقك الذكي للتعلم والتحدي";
 
