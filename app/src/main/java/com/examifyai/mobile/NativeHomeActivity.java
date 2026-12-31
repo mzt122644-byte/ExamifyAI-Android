@@ -2084,7 +2084,11 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         dialog.findViewById(android.R.id.alertTitle);
 
 if (dialogTitle != null) {
-    dialogTitle.setTextColor(Color.rgb(30, 41, 59));
+    dialogTitle.setTextColor(
+        darkMode
+                ? Color.WHITE
+                : Color.rgb(30, 41, 59)
+);
     dialogTitle.setTypeface(
             null,
             android.graphics.Typeface.BOLD
