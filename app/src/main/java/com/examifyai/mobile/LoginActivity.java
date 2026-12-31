@@ -8,6 +8,7 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -64,6 +65,8 @@ public class LoginActivity extends Activity {
         getWindow().setStatusBarColor(pageColor);
         getWindow().setNavigationBarColor(Color.BLACK);
 
+        if (handleGoogleCallback(getIntent())) return;
+
         SharedPreferences preferences = getSharedPreferences("ExamifySession", MODE_PRIVATE);
         String token = preferences.getString("access_token", null);
         if (token != null && !token.isEmpty()) {
@@ -71,6 +74,95 @@ public class LoginActivity extends Activity {
             return;
         }
         showLoginScreen();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleGoogleCallback(intent);
+    }
+
+    private void startGoogleOAuth() {
+        try {
+            String redirect = "com.examifyai.mobile://auth-callback";
+            String url = SUPABASE_URL + "/auth/v1/authorize?provider=google&redirect_to="
+                    + Uri.encode(redirect);
+            Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            startActivity(browser);
+        } catch (Exception e) {
+            Toast.makeText(this, "Unable to open Google sign-in.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private boolean handleGoogleCallback(Intent intent) {
+        Uri uri = intent == null ? null : intent.getData();
+        if (uri == null || !"com.examifyai.mobile".equals(uri.getScheme())
+                || !"auth-callback".equals(uri.getHost())) return false;
+
+        String fragment = uri.getFragment();
+        String accessToken = null;
+        String refreshToken = null;
+        if (fragment != null) {
+            for (String part : fragment.split("&")) {
+                String[] pair = part.split("=", 2);
+                if (pair.length != 2) continue;
+                if ("access_token".equals(pair[0])) accessToken = Uri.decode(pair[1]);
+                if ("refresh_token".equals(pair[0])) refreshToken = Uri.decode(pair[1]);
+                if ("error_description".equals(pair[0])) {
+                    Toast.makeText(this, Uri.decode(pair[1]), Toast.LENGTH_LONG).show();
+                    return true;
+                }
+            }
+        }
+        if (accessToken == null || accessToken.isEmpty()) {
+            String error = uri.getQueryParameter("error_description");
+            Toast.makeText(this, error == null ? "Google sign-in was not completed." : error,
+                    Toast.LENGTH_LONG).show();
+            return true;
+        }
+
+        final String token = accessToken;
+        final String refresh = refreshToken == null ? "" : refreshToken;
+        Toast.makeText(this, "Finishing Google sign-in...", Toast.LENGTH_SHORT).show();
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/auth/v1/user")
+                .get()
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + token)
+                .build();
+        client.newCall(request).enqueue(new Callback() {
+            @Override public void onFailure(Call call, IOException e) {
+                runOnUiThread(() -> Toast.makeText(LoginActivity.this,
+                        "Could not verify Google account. Please try again.", Toast.LENGTH_LONG).show());
+            }
+            @Override public void onResponse(Call call, Response response) throws IOException {
+                String body = response.body() == null ? "" : response.body().string();
+                boolean ok = response.isSuccessful();
+                response.close();
+                runOnUiThread(() -> {
+                    if (!ok) {
+                        Toast.makeText(LoginActivity.this,
+                                "Google authentication could not be verified.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    try {
+                        JSONObject user = new JSONObject(body);
+                        getSharedPreferences("ExamifySession", MODE_PRIVATE).edit()
+                                .putString("access_token", token)
+                                .putString("refresh_token", refresh)
+                                .putString("email", user.optString("email", ""))
+                                .putString("user_id", user.optString("id", ""))
+                                .apply();
+                        openHome();
+                    } catch (Exception e) {
+                        Toast.makeText(LoginActivity.this,
+                                "Invalid response from authentication server.", Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
+        return true;
     }
 
     private void showLoginScreen() {
@@ -182,6 +274,40 @@ public class LoginActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
         actionParams.setMargins(0, dp(14), 0, dp(9));
         card.addView(loginButton, actionParams);
+
+        LinearLayout googleButton = new LinearLayout(this);
+        googleButton.setOrientation(LinearLayout.HORIZONTAL);
+        googleButton.setGravity(Gravity.CENTER);
+        googleButton.setClickable(true);
+        googleButton.setFocusable(true);
+        googleButton.setPadding(dp(12), 0, dp(12), 0);
+        GradientDrawable googleBg = new GradientDrawable();
+        googleBg.setColor(Color.WHITE);
+        googleBg.setCornerRadius(dp(20));
+        googleBg.setStroke(dp(1), Color.rgb(215, 215, 225));
+        googleButton.setBackground(googleBg);
+        LinearLayout.LayoutParams googleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        googleParams.setMargins(0, dp(5), 0, dp(9));
+        card.addView(googleButton, googleParams);
+
+        TextView googleG = new TextView(this);
+        googleG.setText("G");
+        googleG.setTextColor(Color.rgb(66, 133, 244));
+        googleG.setTextSize(21);
+        googleG.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        googleButton.addView(googleG);
+
+        TextView googleLabel = new TextView(this);
+        googleLabel.setText("Continue with Google");
+        googleLabel.setTextColor(Color.rgb(45, 45, 55));
+        googleLabel.setTextSize(14);
+        googleLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        LinearLayout.LayoutParams googleLabelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        googleLabelParams.setMargins(dp(12), 0, 0, 0);
+        googleButton.addView(googleLabel, googleLabelParams);
+        googleButton.setOnClickListener(v -> startGoogleOAuth());
 
         TextView forgot = new TextView(this);
         forgot.setText("Forgot password?");
