@@ -3915,6 +3915,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         LinearLayout topBar = new LinearLayout(this);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
+        applyDirection(topBar);
 
         TextView back = new TextView(this);
         back.setText("✕");
@@ -5473,6 +5474,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(20, 20, 20, 25);
         root.setBackgroundColor(backgroundColor);
+        applyDirection(root);
 
         return root;
     }
@@ -5503,6 +5505,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         sidebar.setOrientation(LinearLayout.VERTICAL);
         sidebar.setPadding(22, 25, 22, 25);
         sidebar.setBackgroundColor(cardColor);
+        applyDirection(sidebar);
 
         // HEADER
 
@@ -5727,6 +5730,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         item.setOrientation(LinearLayout.HORIZONTAL);
         item.setGravity(Gravity.CENTER_VERTICAL);
         item.setPadding(15, 16, 15, 16);
+        applyDirection(item);
 
         item.setBackground(
                 createRoundedBackground(
@@ -6299,6 +6303,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         countGroup.setOrientation(
                 RadioGroup.VERTICAL
         );
+        applyDirection(countGroup);
 
         int[] counts = {5, 10, 15, 20, 30};
 
@@ -6340,6 +6345,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         difficultyGroup.setOrientation(
                 RadioGroup.VERTICAL
         );
+        applyDirection(difficultyGroup);
 
         String[] difficulties = {
                 "Easy",
