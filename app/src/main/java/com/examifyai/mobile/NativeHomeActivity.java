@@ -2424,13 +2424,17 @@ activeBackground.setStroke(
             JSONArray history
     ) {
         long todayStart = getStartOfTodayMillis();
+        Calendar tomorrowCalendar = Calendar.getInstance();
+        tomorrowCalendar.setTimeInMillis(todayStart);
+        tomorrowCalendar.add(Calendar.DAY_OF_MONTH, 1);
+        long tomorrowStart = tomorrowCalendar.getTimeInMillis();
         int completedToday = 0;
 
         for (int i = 0; i < history.length(); i++) {
             JSONObject item = history.optJSONObject(i);
             if (item != null) {
                 long date = item.optLong("date", 0);
-                if (date >= todayStart && date < todayStart + 86400000L) {
+                if (date >= todayStart && date < tomorrowStart) {
                     completedToday++;
                 }
             }
@@ -3776,6 +3780,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                                     response.body() != null
                                             ? response.body().string()
                                             : "";
+                            boolean responseSuccessful = response.isSuccessful();
+                            response.close();
 
                             runOnUiThread(() -> {
 
@@ -3784,7 +3790,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
                                 try {
 
-                                    if (!response.isSuccessful()) {
+                                    if (!responseSuccessful) {
 
                                         Toast.makeText(
                                                 NativeHomeActivity.this,
@@ -3962,7 +3968,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 );
 
         if (question == null) {
-            showQuizScore();
+            currentQuestionIndex++;
+            showQuizQuestions();
             return;
         }
 
