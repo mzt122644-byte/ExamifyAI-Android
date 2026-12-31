@@ -499,6 +499,12 @@ case "Your Learning":
             case "No questions available.":
                 return "لا توجد أسئلة متاحة.";
 
+            case "This question is invalid. Skipping it.":
+                return "هذا السؤال غير صالح، سيتم تخطيه.";
+
+            case "Unable to save this answer. Please try again.":
+                return "تعذر حفظ هذه الإجابة. حاول مرة أخرى.";
+
             case "Question":
                 return "السؤال";
 
