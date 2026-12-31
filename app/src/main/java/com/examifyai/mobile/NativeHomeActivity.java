@@ -3277,6 +3277,7 @@ card.setForeground(
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(20, 15, 20, 10);
+        applyDirection(container);
 
         EditText textInput = new EditText(this);
 
@@ -3385,6 +3386,7 @@ card.setForeground(
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(22, 15, 22, 10);
+        applyDirection(container);
 
         TextView stepLabel = new TextView(this);
         stepLabel.setText(arabicMode
@@ -4015,6 +4017,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         questionCard.setOrientation(
                 LinearLayout.VERTICAL
         );
+        applyDirection(questionCard);
 
         questionCard.setPadding(
                 20, 25, 20, 25
@@ -4069,6 +4072,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         optionsGroup.setOrientation(
                 RadioGroup.VERTICAL
         );
+        applyDirection(optionsGroup);
 
         optionsGroup.setPadding(0, 20, 0, 10);
 
