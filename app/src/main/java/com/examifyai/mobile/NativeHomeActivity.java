@@ -1333,7 +1333,7 @@ private void renderSelectedPage() {
         }
 
         String[] achievementIcons = {
-                "🚀", "📚", "⚔️", "🎯", "💯", "⭐"
+                "🚀", "📚", "⚔️", "🎯", "💯", "⭐", "🔥"
         };
         String[] achievementTitles = {
                 "First Steps", "Consistent Learner", "Dedicated Scholar",
@@ -1358,6 +1358,15 @@ private void renderSelectedPage() {
                 Math.min(currentStreak, 3)
         };
         int[] achievementTargets = {1, 5, 10, 1, 1, 100, 3};
+        int[] achievementRewards = {20, 30, 50, 40, 60, 50, 75};
+
+        // Grant each achievement reward only once per signed-in account.
+        String achievementPrefsName = currentUserId == null
+                || currentUserId.isEmpty()
+                ? null : "ExamifyAchievementRewards_" + currentUserId;
+        SharedPreferences achievementPrefs = achievementPrefsName == null
+                ? null : getSharedPreferences(
+                        achievementPrefsName, MODE_PRIVATE);
 
         LinearLayout achievementCard = new LinearLayout(this);
         achievementCard.setOrientation(LinearLayout.VERTICAL);
@@ -1377,7 +1386,19 @@ private void renderSelectedPage() {
         int unlockedAchievements = 0;
         for (int i = 0; i < achievementTitles.length; i++) {
             boolean unlocked = achievementProgress[i] >= achievementTargets[i];
-            if (unlocked) unlockedAchievements++;
+            boolean rewardClaimed = achievementPrefs != null
+                    && achievementPrefs.getBoolean("badge_" + i, false);
+
+            if (unlocked) {
+                unlockedAchievements++;
+                if (achievementPrefs != null && !rewardClaimed) {
+                    addXP(achievementRewards[i]);
+                    achievementPrefs.edit()
+                            .putBoolean("badge_" + i, true)
+                            .apply();
+                    rewardClaimed = true;
+                }
+            }
 
             LinearLayout achievementRow = new LinearLayout(this);
             achievementRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1418,8 +1439,10 @@ private void renderSelectedPage() {
             TextView achievementStatus = new TextView(this);
             achievementStatus.setText(
                     unlocked
-                            ? "✓ " + tr("Unlocked")
+                            ? "✓ " + tr("Unlocked") + "  +" 
+                                    + achievementRewards[i] + " XP"
                             : achievementProgress[i] + "/" + achievementTargets[i]
+                                    + "  •  +" + achievementRewards[i] + " XP"
             );
             achievementStatus.setTextSize(11);
             achievementStatus.setTypeface(null, Typeface.BOLD);
@@ -1460,6 +1483,7 @@ private void renderSelectedPage() {
         achievementSummary.setText(
                 unlockedAchievements + " / " + achievementTitles.length
                         + " " + tr("achievements unlocked")
+                        + "  •  " + tr("Earn XP by unlocking badges")
         );
         achievementSummary.setTextSize(12);
         achievementSummary.setTypeface(null, Typeface.BOLD);
@@ -2555,7 +2579,7 @@ activeBackground.setStroke(
             } else if (difference < 0) {
                 change = "↓ " + difference + " " + tr("percentage points")
                         + " · " + tr("Needs focus");
-                comparison.setTextColor(COLOR_ERROR);
+                comparison.setTextColor(Color.rgb(220, 38, 38));
             } else {
                 change = "→ 0 " + tr("percentage points")
                         + " · " + tr("Stable performance");
