@@ -1449,6 +1449,112 @@ activeBackground.setStroke(
                 );
         performanceParams.setMargins(0, 0, 0, 18);
         layout.addView(performanceCard, performanceParams);
+
+        // RECENT ACTIVITY
+
+        addSectionTitle(
+                layout,
+                tr("🕒 Recent Activity")
+        );
+
+        if (history.length() == 0) {
+
+            TextView emptyActivity = new TextView(this);
+            emptyActivity.setText(tr("No quizzes yet."));
+            emptyActivity.setTextSize(14);
+            emptyActivity.setTextColor(secondaryTextColor);
+            emptyActivity.setGravity(Gravity.CENTER);
+            emptyActivity.setPadding(16, 28, 16, 28);
+
+            layout.addView(
+                    emptyActivity,
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+            );
+
+        } else {
+
+            int recentCount = Math.min(3, history.length());
+
+            for (int i = history.length() - 1;
+                 i >= history.length() - recentCount;
+                 i--) {
+
+                JSONObject recentItem = history.optJSONObject(i);
+                if (recentItem == null) continue;
+
+                final int recentIndex = i;
+
+                LinearLayout activityCard = new LinearLayout(this);
+                activityCard.setOrientation(LinearLayout.VERTICAL);
+                activityCard.setPadding(18, 15, 18, 15);
+                activityCard.setClickable(true);
+                activityCard.setFocusable(true);
+                applyDirection(activityCard);
+
+                GradientDrawable activityBackground = new GradientDrawable();
+                activityBackground.setColor(cardColor);
+                activityBackground.setCornerRadius(18);
+                activityBackground.setStroke(
+                        1,
+                        darkMode
+                                ? Color.rgb(71, 85, 105)
+                                : Color.rgb(226, 232, 240)
+                );
+                activityCard.setBackground(activityBackground);
+                activityCard.setElevation(2);
+
+                TextView activityTitle = new TextView(this);
+                activityTitle.setText(
+                        tr("Quiz") + " " + (recentIndex + 1)
+                );
+                activityTitle.setTextSize(15);
+                activityTitle.setTextColor(textColor);
+                activityTitle.setTypeface(null, Typeface.BOLD);
+                applyDirection(activityTitle);
+                activityCard.addView(activityTitle);
+
+                TextView activityScore = new TextView(this);
+                activityScore.setText(
+                        recentItem.optInt("score", 0)
+                                + " / "
+                                + recentItem.optInt("total", 0)
+                                + "   •   "
+                                + recentItem.optInt("percentage", 0)
+                                + "%"
+                );
+                activityScore.setTextSize(14);
+                activityScore.setTextColor(COLOR_INDIGO);
+                activityScore.setPadding(0, 7, 0, 4);
+                applyDirection(activityScore);
+                activityCard.addView(activityScore);
+
+                TextView activityDate = new TextView(this);
+                activityDate.setText(
+                        formatProfileDate(
+                                recentItem.optLong("date", 0)
+                        )
+                );
+                activityDate.setTextSize(12);
+                activityDate.setTextColor(secondaryTextColor);
+                applyDirection(activityDate);
+                activityCard.addView(activityDate);
+
+                activityCard.setOnClickListener(
+                        v -> showSavedQuizDetails(recentIndex)
+                );
+
+                LinearLayout.LayoutParams activityParams =
+                        new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                        );
+                activityParams.setMargins(0, 0, 0, 10);
+                layout.addView(activityCard, activityParams);
+            }
+        }
     }
 
     // ================= STATISTIC CARD =================
