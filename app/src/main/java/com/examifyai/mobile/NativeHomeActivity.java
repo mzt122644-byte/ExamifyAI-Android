@@ -1197,21 +1197,36 @@ activeBackground.setStroke(
 
         rankCard.addView(levelText);
 
-        // XP
+        // XP AND RANK PROGRESSION
+
+        int totalXP = getTotalXP();
+        boolean isMaxRank = totalXP >= 900;
+        int rankXP = totalXP % 100;
+        int remainingXP = isMaxRank ? 0 : 100 - rankXP;
 
         TextView xpText = new TextView(this);
         xpText.setText(
-                "⭐  " + getTotalXP() + " XP"
+                "⭐  " + totalXP + " XP"
         );
-        xpText.setTextSize(18);
+        xpText.setTextSize(19);
         xpText.setTextColor(Color.WHITE);
         xpText.setTypeface(null, Typeface.BOLD);
         xpText.setGravity(Gravity.CENTER);
         xpText.setPadding(0, 12, 0, 8);
-
         rankCard.addView(xpText);
 
-        // PROGRESS
+        TextView progressCaption = new TextView(this);
+        progressCaption.setText(
+                isMaxRank
+                        ? tr("Maximum rank achieved")
+                        : tr("Progress to next rank")
+                                + "  •  " + rankXP + " / 100 XP"
+        );
+        progressCaption.setTextSize(12);
+        progressCaption.setTextColor(Color.rgb(226, 232, 240));
+        progressCaption.setGravity(Gravity.CENTER);
+        progressCaption.setPadding(0, 2, 0, 8);
+        rankCard.addView(progressCaption);
 
         ProgressBar xpProgress = new ProgressBar(
                 this,
@@ -1220,15 +1235,12 @@ activeBackground.setStroke(
         );
 
         xpProgress.setMax(100);
-        xpProgress.setProgress(getTotalXP() % 100);
+        xpProgress.setProgress(isMaxRank ? 100 : rankXP);
 
         if (android.os.Build.VERSION.SDK_INT >= 21) {
             xpProgress.setProgressTintList(
-                    android.content.res.ColorStateList.valueOf(
-                            COLOR_GOLD
-                    )
+                    android.content.res.ColorStateList.valueOf(COLOR_GOLD)
             );
-
             xpProgress.setProgressBackgroundTintList(
                     android.content.res.ColorStateList.valueOf(
                             Color.rgb(75, 85, 110)
@@ -1241,26 +1253,19 @@ activeBackground.setStroke(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         12
                 );
-
-        progressParams.setMargins(5, 8, 5, 10);
-
+        progressParams.setMargins(5, 4, 5, 10);
         rankCard.addView(xpProgress, progressParams);
-
-        int remainingXP =
-                100 - (getTotalXP() % 100);
 
         TextView nextRankText = new TextView(this);
         nextRankText.setText(
-                tr("XP remaining for next rank")
-                        + ": " + remainingXP + " XP"
+                isMaxRank
+                        ? tr("You reached the highest rank")
+                        : tr("XP remaining for next rank")
+                                + ": " + remainingXP + " XP"
         );
-
         nextRankText.setTextSize(12);
-        nextRankText.setTextColor(
-                Color.rgb(203, 213, 225)
-        );
+        nextRankText.setTextColor(Color.rgb(203, 213, 225));
         nextRankText.setGravity(Gravity.CENTER);
-
         rankCard.addView(nextRankText);
 
         LinearLayout.LayoutParams rankParams =
