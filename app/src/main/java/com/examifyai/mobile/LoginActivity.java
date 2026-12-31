@@ -423,6 +423,10 @@ if (isRegisterMode && fullName.isEmpty()) {
                                             MODE_PRIVATE
                                     );
 
+                            JSONObject authUser = json.optJSONObject("user");
+                            String authenticatedUserId = authUser == null
+                                    ? "" : authUser.optString("id", "");
+
                             preferences.edit()
                                     .putString("access_token", token)
                                     .putString(
@@ -430,6 +434,7 @@ if (isRegisterMode && fullName.isEmpty()) {
                                             json.optString("refresh_token")
                                     )
                                     .putString("email", email)
+                                    .putString("user_id", authenticatedUserId)
                                     .apply();
 
                             Toast.makeText(
