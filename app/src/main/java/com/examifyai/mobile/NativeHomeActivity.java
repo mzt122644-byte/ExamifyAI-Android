@@ -518,6 +518,34 @@ case "Your Learning":
 
             case "You reached the highest rank":
                 return "لقد وصلت إلى أعلى رتبة";
+            case "Rookie":
+                return "مبتدئ";
+            case "Bronze Warrior":
+                return "محارب برونزي";
+            case "Silver Warrior":
+                return "محارب فضي";
+            case "Gold Warrior":
+                return "محارب ذهبي";
+            case "Platinum Knight":
+                return "فارس بلاتيني";
+            case "Diamond Knight":
+                return "فارس ألماسي";
+            case "Master":
+                return "خبير";
+            case "Grandmaster":
+                return "خبير أسطوري";
+            case "Legendary Hero":
+                return "بطل أسطوري";
+            case "Mythic Legend":
+                return "أسطورة خالدة";
+            case "LEVEL":
+                return "المستوى";
+            case "Rank Progress":
+                return "التقدم في الرتبة";
+            case "XP to next rank":
+                return "XP للرتبة التالية";
+            case "MAX RANK":
+                return "أعلى رتبة";
 
             case "Your Smart Learning Companion":
                 return "رفيقك الذكي للتعلم والتحدي";
@@ -5233,7 +5261,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         TextView rankName = new TextView(this);
 
-        rankName.setText(getRankName());
+        rankName.setText(tr(getRankName()));
         rankName.setTextColor(Color.WHITE);
         rankName.setTextSize(20);
         rankName.setTypeface(null, Typeface.BOLD);
@@ -5254,6 +5282,59 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         xp.setGravity(Gravity.CENTER);
 
         rankCard.addView(xp);
+
+        int profileXP = getTotalXP();
+        boolean profileMaxRank = profileXP >= 900;
+        int profileRankProgress = profileMaxRank ? 100 : profileXP % 100;
+        int profileRemainingXP = profileMaxRank ? 0 : 100 - profileRankProgress;
+
+        TextView level = new TextView(this);
+        level.setText(tr("LEVEL") + " " + getPlayerLevel());
+        level.setTextColor(COLOR_GOLD);
+        level.setTextSize(14);
+        level.setTypeface(null, Typeface.BOLD);
+        level.setGravity(Gravity.CENTER);
+        level.setPadding(0, 5, 0, 12);
+        rankCard.addView(level);
+
+        TextView rankProgressTitle = new TextView(this);
+        rankProgressTitle.setText(
+                profileMaxRank ? tr("MAX RANK")
+                        : tr("Rank Progress") + "  •  "
+                        + profileRankProgress + " / 100 XP"
+        );
+        rankProgressTitle.setTextColor(Color.WHITE);
+        rankProgressTitle.setTextSize(12);
+        rankProgressTitle.setGravity(Gravity.CENTER);
+        rankProgressTitle.setPadding(0, 4, 0, 7);
+        rankCard.addView(rankProgressTitle);
+
+        ProgressBar profileProgress = new ProgressBar(
+                this, null, android.R.attr.progressBarStyleHorizontal);
+        profileProgress.setMax(100);
+        profileProgress.setProgress(profileRankProgress);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            profileProgress.setProgressTintList(
+                    android.content.res.ColorStateList.valueOf(COLOR_GOLD));
+            profileProgress.setProgressBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            Color.rgb(75, 85, 110)));
+        }
+        LinearLayout.LayoutParams profileProgressParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 11);
+        profileProgressParams.setMargins(8, 2, 8, 8);
+        rankCard.addView(profileProgress, profileProgressParams);
+
+        TextView remaining = new TextView(this);
+        remaining.setText(profileMaxRank
+                ? tr("You reached the highest rank")
+                : tr("XP to next rank") + ": " + profileRemainingXP + " XP");
+        remaining.setTextColor(Color.rgb(203, 213, 225));
+        remaining.setTextSize(12);
+        remaining.setGravity(Gravity.CENTER);
+        remaining.setPadding(0, 2, 0, 6);
+        rankCard.addView(remaining);
 
         root.addView(
                 rankCard,
