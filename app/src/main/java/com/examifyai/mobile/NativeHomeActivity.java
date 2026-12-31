@@ -5183,7 +5183,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         addPageHeader(
                 root,
-                tr("Review Mistakes")
+                tr("Quiz Review")
         );
 
         for (int i = 0; i < review.length(); i++) {
