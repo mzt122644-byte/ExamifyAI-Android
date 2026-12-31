@@ -4194,6 +4194,15 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
     private void showQuizScore() {
 
+        if (currentQuestions == null || currentQuestions.length() == 0) {
+            Toast.makeText(
+                    this,
+                    tr("No questions available."),
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
         currentScore = 0;
         quizReview = new JSONArray();
 
@@ -4205,9 +4214,10 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             if (question == null) continue;
 
             String selected =
-                    selectedAnswers[i] == null
+                    selectedAnswers == null || i >= selectedAnswers.length
+                            || selectedAnswers[i] == null
                             ? ""
-                            : selectedAnswers[i];
+                            : selectedAnswers[i].trim();
 
             int correctIndex =
                     getCorrectAnswerIndex(question);
@@ -4225,8 +4235,13 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                         options.optString(correctIndex);
             }
 
+            // An unanswered question or an unresolved answer key
+            // must never be counted as a correct answer.
             boolean isCorrect =
-                    selected.equalsIgnoreCase(correctText);
+                    correctIndex >= 0
+                            && !selected.isEmpty()
+                            && !correctText.isEmpty()
+                            && selected.equalsIgnoreCase(correctText);
 
             if (isCorrect) {
                 currentScore++;
