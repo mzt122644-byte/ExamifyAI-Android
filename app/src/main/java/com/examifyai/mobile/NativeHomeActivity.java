@@ -3926,6 +3926,11 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
     private void renderQuizPage() {
 
+        if (selectedAnswers == null
+                || selectedAnswers.length != currentQuestions.length()) {
+            selectedAnswers = new String[currentQuestions.length()];
+        }
+
         JSONObject question =
                 currentQuestions.optJSONObject(
                         currentQuestionIndex
@@ -3933,6 +3938,20 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         if (question == null) {
             showQuizScore();
+            return;
+        }
+
+        JSONArray questionOptions = question.optJSONArray("options");
+        if (question.optString("question", "").trim().isEmpty()
+                || questionOptions == null
+                || questionOptions.length() < 2) {
+            Toast.makeText(
+                    this,
+                    tr("This question is invalid. Skipping it."),
+                    Toast.LENGTH_SHORT
+            ).show();
+            currentQuestionIndex++;
+            showQuizQuestions();
             return;
         }
 
@@ -4091,12 +4110,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         // OPTIONS
 
-        JSONArray options =
-                question.optJSONArray("options");
-
-        if (options == null) {
-            options = new JSONArray();
-        }
+        JSONArray options = questionOptions;
 
         RadioGroup optionsGroup =
                 new RadioGroup(this);
@@ -4109,7 +4123,10 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         optionsGroup.setPadding(0, 20, 0, 10);
 
         String previousAnswer =
-                selectedAnswers[currentQuestionIndex];
+                selectedAnswers != null
+                        && currentQuestionIndex < selectedAnswers.length
+                        ? selectedAnswers[currentQuestionIndex]
+                        : null;
 
         for (int i = 0; i < options.length(); i++) {
 
@@ -4211,6 +4228,17 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
             RadioButton selected =
                     optionsGroup.findViewById(selectedId);
+
+            if (selectedAnswers == null
+                    || currentQuestionIndex >= selectedAnswers.length) {
+                Toast.makeText(
+                        this,
+                        tr("Unable to save this answer. Please try again."),
+                        Toast.LENGTH_SHORT
+                ).show();
+                nextButton.setEnabled(true);
+                return;
+            }
 
             selectedAnswers[currentQuestionIndex] =
                     selected.getText().toString();
