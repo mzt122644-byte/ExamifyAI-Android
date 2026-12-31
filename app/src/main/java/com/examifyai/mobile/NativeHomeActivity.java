@@ -1898,7 +1898,11 @@ card.setForeground(
                         : "Number of Questions"
         );
 
-        countLabel.setTextColor(Color.rgb(30, 41, 59));
+        countLabel.setTextColor(
+        darkMode
+                ? Color.WHITE
+                : Color.rgb(30, 41, 59)
+);
         countLabel.setTextSize(16);
         countLabel.setTypeface(null, Typeface.BOLD);
 
@@ -1913,7 +1917,11 @@ card.setForeground(
 
             RadioButton button = new RadioButton(this);
             button.setText(String.valueOf(count));
-            button.setTextColor(Color.rgb(30, 41, 59));
+            buttonLabel.setTextColor(
+        darkMode
+                ? Color.WHITE
+                : Color.rgb(30, 41, 59)
+);
             button.setButtonTintList(
         android.content.res.ColorStateList.valueOf(
                 Color.rgb(79, 70, 229)
@@ -1937,7 +1945,11 @@ card.setForeground(
                         : "Difficulty"
         );
 
-        difficultyLabel.setTextColor(Color.rgb(30, 41, 59));
+        difficultyLabel.setTextColor(
+        darkMode
+                ? Color.WHITE
+                : Color.rgb(30, 41, 59)
+);
         difficultyLabel.setTextSize(16);
         difficultyLabel.setTypeface(null, Typeface.BOLD);
         difficultyLabel.setPadding(0, 20, 0, 8);
@@ -1968,7 +1980,11 @@ card.setForeground(
             );
 
             button.setTag(difficulty);
-            button.setTextColor(Color.rgb(30, 41, 59));
+            button.setTextColor(
+        darkMode
+                ? Color.WHITE
+                : Color.rgb(30, 41, 59)
+);
             button.setButtonTintList(
         android.content.res.ColorStateList.valueOf(
                 Color.rgb(79, 70, 229)
