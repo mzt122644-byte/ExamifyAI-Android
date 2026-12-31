@@ -145,10 +145,25 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
     // ================= XP AND RANK SYSTEM =================
 
+    private String getAccountXPPreferencesName() {
+
+        if (currentUserId == null || currentUserId.isEmpty()) {
+            return null;
+        }
+
+        return XP_PREFS + "_" + currentUserId;
+    }
+
     private int getTotalXP() {
 
+        String prefsName = getAccountXPPreferencesName();
+
+        if (prefsName == null) {
+            return 0;
+        }
+
         return getSharedPreferences(
-                XP_PREFS, MODE_PRIVATE
+                prefsName, MODE_PRIVATE
         ).getInt(XP_KEY, 0);
     }
 
@@ -160,19 +175,24 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
         );
     }
 
-   private void addXP(int points) {
+    private void addXP(int points) {
 
-    int currentXP = getTotalXP();
-    int newXP = currentXP + points;
+        String prefsName = getAccountXPPreferencesName();
 
-    getSharedPreferences(
-            XP_PREFS, MODE_PRIVATE
-    ).edit()
-            .putInt(XP_KEY, newXP)
-            .apply();
+        if (prefsName == null || points <= 0) {
+            return;
+        }
 
-    saveXPToSupabase(newXP);
-   }
+        int newXP = getTotalXP() + points;
+
+        getSharedPreferences(
+                prefsName, MODE_PRIVATE
+        ).edit()
+                .putInt(XP_KEY, newXP)
+                .apply();
+
+        saveXPToSupabase(newXP);
+    }
 
     private String getRankName() {
 
@@ -580,13 +600,14 @@ if (!currentUserId.isEmpty()) {
     private void loadXPFromSupabase() {
 
     String token = getAccessToken();
+    String requestUserId = currentUserId;
 
-    if (token.isEmpty() || currentUserId.isEmpty()) {
+    if (token.isEmpty() || requestUserId.isEmpty()) {
         return;
     }
 
     Request request = new Request.Builder()
-            .url(PROFILES_URL + "?id=eq." + currentUserId
+            .url(PROFILES_URL + "?id=eq." + requestUserId
                     + "&select=total_xp")
             .addHeader("apikey", SUPABASE_KEY)
             .addHeader("Authorization", "Bearer " + token)
@@ -611,7 +632,7 @@ if (!currentUserId.isEmpty()) {
             boolean success = response.isSuccessful();
             response.close();
 
-            if (!success) {
+            if (!success || !requestUserId.equals(currentUserId)) {
                 return;
             }
 
@@ -626,19 +647,17 @@ if (!currentUserId.isEmpty()) {
                         .getJSONObject(0)
                         .optInt("total_xp", 0);
 
-                int localXP = getTotalXP();
+                String prefsName = getAccountXPPreferencesName();
 
-                int finalXP = Math.max(serverXP, localXP);
+                if (prefsName == null) {
+                    return;
+                }
 
                 getSharedPreferences(
-                        XP_PREFS, MODE_PRIVATE
+                        prefsName, MODE_PRIVATE
                 ).edit()
-                        .putInt(XP_KEY, finalXP)
+                        .putInt(XP_KEY, serverXP)
                         .apply();
-
-                if (localXP > serverXP) {
-                    saveXPToSupabase(finalXP);
-                }
 
      runOnUiThread(() -> {
     if (!isFinishing()) {
