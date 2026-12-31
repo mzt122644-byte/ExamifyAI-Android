@@ -276,6 +276,8 @@ case "Your Learning":
                 return "تحسن";
             case "Stable performance":
                 return "أداء ثابت";
+            case "Earn XP by unlocking badges":
+                return "اكسب نقاط XP بفتح الشارات";
             case "Great Job!":
                 return "أحسنت!";
 
