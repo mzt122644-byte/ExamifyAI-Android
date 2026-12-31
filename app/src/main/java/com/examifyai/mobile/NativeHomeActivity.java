@@ -147,6 +147,9 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
     private int currentQuestionIndex = 0;
 
+    // Ensures one history entry and one XP reward per quiz session.
+    private boolean quizResultSaved = false;
+
     // ================= XP AND RANK SYSTEM =================
 
     private String getAccountXPPreferencesName() {
@@ -3773,6 +3776,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
                                     currentQuestionIndex = 0;
                                     currentScore = 0;
+                                    quizResultSaved = false;
 
                                     showQuizQuestions();
 
@@ -4166,6 +4170,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 return;
             }
 
+            nextButton.setEnabled(false);
+
             RadioButton selected =
                     optionsGroup.findViewById(selectedId);
 
@@ -4203,6 +4209,11 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             return;
         }
 
+        if (quizResultSaved) {
+            return;
+        }
+
+        quizResultSaved = true;
         currentScore = 0;
         quizReview = new JSONArray();
 
