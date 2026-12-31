@@ -25,6 +25,7 @@ import android.widget.Toast;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ProgressBar;
+import android.widget.Button;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -576,6 +577,18 @@ case "Your Learning":
                 return "واصل التعلم اليوم للحفاظ على سلسلتك!";
             case "Complete a quiz to start your streak.":
                 return "أكمل اختباراً لبدء سلسلة التعلم.";
+            case "⚔️ Daily Quest":
+                return "⚔️ تحدي اليوم";
+            case "Complete 1 quiz today":
+                return "أكمل اختباراً واحداً اليوم";
+            case "Claim 15 XP":
+                return "استلم 15 XP";
+            case "Quest completed!":
+                return "اكتمل التحدي!";
+            case "Reward claimed":
+                return "تم استلام المكافأة";
+            case "Complete a quiz to unlock your reward.":
+                return "أكمل اختباراً لفتح مكافأتك.";
             case "Learning tools":
                 return "أدوات التعلم";
 
@@ -1416,6 +1429,9 @@ private void renderSelectedPage() {
         streakParams.setMargins(0, 0, 0, 18);
         content.addView(streakCard, streakParams);
 
+        // DAILY QUEST
+        addDailyQuestCard(content, learningHistory);
+
         addSectionTitle(
                 content,
                 tr("📊 Recent performance")
@@ -2080,6 +2096,126 @@ activeBackground.setStroke(
         }
     }
 
+
+
+    // ================= DAILY QUEST =================
+
+    private long getStartOfTodayMillis() {
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        return calendar.getTimeInMillis();
+    }
+
+    private String getDailyQuestDateKey() {
+        return new SimpleDateFormat("yyyyMMdd", Locale.US)
+                .format(new Date());
+    }
+
+    private void addDailyQuestCard(
+            LinearLayout parent,
+            JSONArray history
+    ) {
+        long todayStart = getStartOfTodayMillis();
+        int completedToday = 0;
+
+        for (int i = 0; i < history.length(); i++) {
+            JSONObject item = history.optJSONObject(i);
+            if (item != null) {
+                long date = item.optLong("date", 0);
+                if (date >= todayStart && date < todayStart + 86400000L) {
+                    completedToday++;
+                }
+            }
+        }
+
+        String prefsName = currentUserId == null
+                ? null : "ExamifyDailyQuests_" + currentUserId;
+        SharedPreferences questPrefs = prefsName == null
+                ? null : getSharedPreferences(prefsName, MODE_PRIVATE);
+        String todayKey = getDailyQuestDateKey();
+        boolean claimed = questPrefs != null
+                && todayKey.equals(questPrefs.getString("claimed_date", ""));
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(18, 16, 18, 16);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(cardColor);
+        shape.setCornerRadius(18);
+        shape.setStroke(1, darkMode
+                ? Color.rgb(71, 85, 105)
+                : Color.rgb(226, 232, 240));
+        card.setBackground(shape);
+        card.setElevation(2);
+
+        TextView title = new TextView(this);
+        title.setText(tr("⚔️ Daily Quest"));
+        title.setTextColor(textColor);
+        title.setTextSize(16);
+        title.setTypeface(null, Typeface.BOLD);
+        card.addView(title);
+
+        TextView description = new TextView(this);
+        description.setText(tr("Complete 1 quiz today"));
+        description.setTextColor(secondaryTextColor);
+        description.setTextSize(13);
+        description.setPadding(0, 8, 0, 8);
+        card.addView(description);
+
+        ProgressBar progress = new ProgressBar(
+                this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(1);
+        progress.setProgress(Math.min(completedToday, 1));
+        progress.setProgressTintList(
+                android.content.res.ColorStateList.valueOf(COLOR_GOLD));
+        card.addView(progress, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 8));
+
+        TextView status = new TextView(this);
+        status.setText(completedToday > 0
+                ? tr("Quest completed!") : tr("Complete a quiz to unlock your reward."));
+        status.setTextColor(completedToday > 0 ? COLOR_SUCCESS : secondaryTextColor);
+        status.setTextSize(12);
+        status.setPadding(0, 8, 0, 8);
+        card.addView(status);
+
+        TextView claim = new TextView(this);
+        claim.setGravity(Gravity.CENTER);
+        claim.setTextSize(13);
+        claim.setTypeface(null, Typeface.BOLD);
+        claim.setPadding(14, 11, 14, 11);
+
+        boolean canClaim = completedToday > 0 && !claimed;
+        claim.setText(claimed ? tr("Reward claimed")
+                : tr("Claim 15 XP"));
+        claim.setTextColor(canClaim ? Color.WHITE : secondaryTextColor);
+        GradientDrawable claimShape = new GradientDrawable();
+        claimShape.setColor(canClaim ? COLOR_INDIGO
+                : (darkMode ? Color.rgb(51, 65, 85) : Color.rgb(241, 245, 249)));
+        claimShape.setCornerRadius(12);
+        claim.setBackground(claimShape);
+        claim.setEnabled(canClaim);
+
+        claim.setOnClickListener(v -> {
+            if (questPrefs == null) return;
+            if (!todayKey.equals(questPrefs.getString("claimed_date", ""))) {
+                questPrefs.edit().putString("claimed_date", todayKey).apply();
+                addXP(15);
+                Toast.makeText(this, tr("Reward claimed"), Toast.LENGTH_SHORT).show();
+                renderSelectedPage();
+            }
+        });
+        card.addView(claim);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, 0, 0, 18);
+        parent.addView(card, params);
+    }
 
     // ================= LEARNING STREAK CALCULATION =================
 
