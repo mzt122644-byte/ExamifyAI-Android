@@ -1361,6 +1361,94 @@ activeBackground.setStroke(
         );
 
         layout.addView(rowTwo);
+
+        // PERFORMANCE SNAPSHOT
+
+        addSectionTitle(
+                layout,
+                tr("📈 Performance Overview")
+        );
+
+        LinearLayout performanceCard = new LinearLayout(this);
+        performanceCard.setOrientation(LinearLayout.VERTICAL);
+        performanceCard.setPadding(20, 18, 20, 20);
+        applyDirection(performanceCard);
+
+        GradientDrawable performanceBackground = new GradientDrawable();
+        performanceBackground.setColor(cardColor);
+        performanceBackground.setCornerRadius(22);
+        performanceBackground.setStroke(
+                1,
+                darkMode
+                        ? Color.rgb(71, 85, 105)
+                        : Color.rgb(226, 232, 240)
+        );
+        performanceCard.setBackground(performanceBackground);
+        performanceCard.setElevation(3);
+
+        TextView performanceTitle = new TextView(this);
+        performanceTitle.setText(tr("Your overall accuracy"));
+        performanceTitle.setTextSize(15);
+        performanceTitle.setTextColor(textColor);
+        performanceTitle.setTypeface(null, Typeface.BOLD);
+        applyDirection(performanceTitle);
+        performanceCard.addView(performanceTitle);
+
+        TextView performanceValue = new TextView(this);
+        performanceValue.setText(accuracy + "%");
+        performanceValue.setTextSize(28);
+        performanceValue.setTextColor(COLOR_SUCCESS);
+        performanceValue.setTypeface(null, Typeface.BOLD);
+        performanceValue.setPadding(0, 8, 0, 4);
+        applyDirection(performanceValue);
+        performanceCard.addView(performanceValue);
+
+        ProgressBar accuracyProgress = new ProgressBar(
+                this,
+                null,
+                android.R.attr.progressBarStyleHorizontal
+        );
+        accuracyProgress.setMax(100);
+        accuracyProgress.setProgress(accuracy);
+
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            accuracyProgress.setProgressTintList(
+                    android.content.res.ColorStateList.valueOf(COLOR_SUCCESS)
+            );
+            accuracyProgress.setProgressBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            darkMode
+                                    ? Color.rgb(71, 85, 105)
+                                    : Color.rgb(226, 232, 240)
+                    )
+            );
+        }
+
+        LinearLayout.LayoutParams accuracyParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        10
+                );
+        accuracyParams.setMargins(0, 8, 0, 12);
+        performanceCard.addView(accuracyProgress, accuracyParams);
+
+        TextView performanceDetails = new TextView(this);
+        performanceDetails.setText(
+                correct + " " + tr("correct answers")
+                        + " / " + questions + " " + tr("total questions")
+        );
+        performanceDetails.setTextSize(12);
+        performanceDetails.setTextColor(secondaryTextColor);
+        applyDirection(performanceDetails);
+        performanceCard.addView(performanceDetails);
+
+        LinearLayout.LayoutParams performanceParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+        performanceParams.setMargins(0, 0, 0, 18);
+        layout.addView(performanceCard, performanceParams);
     }
 
     // ================= STATISTIC CARD =================
