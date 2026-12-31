@@ -533,6 +533,42 @@ case "Your Learning":
             case "Total XP":
                 return "إجمالي XP";
 
+            case "Performance summary":
+                return "ملخص الأداء";
+
+            case "Overall accuracy":
+                return "الدقة الإجمالية";
+
+            case "Complete a quiz to calculate your accuracy.":
+                return "أكمل اختباراً لحساب دقتك.";
+
+            case "correct answers":
+                return "إجابات صحيحة";
+
+            case "Progress comparison":
+                return "مقارنة التقدم";
+
+            case "Your results will appear here after your first quiz.":
+                return "ستظهر نتائجك هنا بعد إكمال أول اختبار.";
+
+            case "Recent average":
+                return "متوسط النتائج الأخيرة";
+
+            case "Improvement":
+                return "تحسن";
+
+            case "Needs focus":
+                return "يحتاج إلى تركيز";
+
+            case "No change":
+                return "لا يوجد تغيير";
+
+            case "Compared with previous quizzes":
+                return "مقارنة بالاختبارات السابقة";
+
+            case "Complete at least six quizzes to compare recent and previous performance.":
+                return "أكمل ستة اختبارات على الأقل لمقارنة أدائك الأخير بالسابق.";
+
             case "Light Mode":
                 return "الوضع الفاتح";
 
@@ -3508,25 +3544,19 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         int best = 0;
 
         for (int i = 0; i < history.length(); i++) {
-
-            JSONObject item =
-                    history.optJSONObject(i);
-
+            JSONObject item = history.optJSONObject(i);
             if (item == null) continue;
 
             totalCorrect += item.optInt("score", 0);
             totalQuestions += item.optInt("total", 0);
-
-            best = Math.max(
-                    best,
-                    item.optInt("percentage", 0)
-            );
+            best = Math.max(best, item.optInt("percentage", 0));
         }
 
-        int accuracy =
-                totalQuestions == 0
-                        ? 0
-                        : totalCorrect * 100 / totalQuestions;
+        int accuracy = totalQuestions == 0
+                ? 0
+                : totalCorrect * 100 / totalQuestions;
+
+        addSectionTitle(root, tr("Performance summary"));
 
         addResultRow(
                 root,
@@ -3552,23 +3582,165 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         addResultRow(
                 root,
                 "⭐",
-                "Total XP",
+                tr("Total XP"),
                 getTotalXP() + " XP"
         );
 
-        TextView historyButton =
-                createPrimaryButton(
-                        tr("Quiz History")
+        // OVERALL ACCURACY PROGRESS
+        LinearLayout accuracyCard = new LinearLayout(this);
+        accuracyCard.setOrientation(LinearLayout.VERTICAL);
+        accuracyCard.setPadding(18, 18, 18, 18);
+        accuracyCard.setBackground(
+                createRoundedBackground(
+                        cardColor,
+                        darkMode
+                                ? Color.rgb(71, 85, 105)
+                                : Color.rgb(226, 232, 240),
+                        18
+                )
+        );
+
+        TextView accuracyTitle = new TextView(this);
+        accuracyTitle.setText(tr("Overall accuracy"));
+        accuracyTitle.setTextSize(15);
+        accuracyTitle.setTextColor(textColor);
+        accuracyTitle.setTypeface(null, Typeface.BOLD);
+        accuracyCard.addView(accuracyTitle);
+
+        ProgressBar accuracyProgress = new ProgressBar(
+                this,
+                null,
+                android.R.attr.progressBarStyleHorizontal
+        );
+        accuracyProgress.setMax(100);
+        accuracyProgress.setProgress(accuracy);
+
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            accuracyProgress.setProgressTintList(
+                    android.content.res.ColorStateList.valueOf(COLOR_INDIGO)
+            );
+            accuracyProgress.setProgressBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(
+                            darkMode
+                                    ? Color.rgb(71, 85, 105)
+                                    : Color.rgb(226, 232, 240)
+                    )
+            );
+        }
+
+        LinearLayout.LayoutParams accuracyProgressParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        12
                 );
+        accuracyProgressParams.setMargins(0, 14, 0, 8);
+        accuracyCard.addView(accuracyProgress, accuracyProgressParams);
+
+        TextView accuracyCaption = new TextView(this);
+        accuracyCaption.setText(
+                totalQuestions == 0
+                        ? tr("Complete a quiz to calculate your accuracy.")
+                        : totalCorrect + " / " + totalQuestions
+                                + " " + tr("correct answers")
+        );
+        accuracyCaption.setTextSize(12);
+        accuracyCaption.setTextColor(secondaryTextColor);
+        accuracyCard.addView(accuracyCaption);
+
+        LinearLayout.LayoutParams accuracyCardParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+        accuracyCardParams.setMargins(0, 4, 0, 18);
+        root.addView(accuracyCard, accuracyCardParams);
+
+        // COMPARE THE MOST RECENT FIVE QUIZZES WITH THE PREVIOUS FIVE
+        addSectionTitle(root, tr("Progress comparison"));
+
+        if (totalQuizzes == 0) {
+            TextView empty = new TextView(this);
+            empty.setText(tr("Your results will appear here after your first quiz."));
+            empty.setTextSize(14);
+            empty.setTextColor(secondaryTextColor);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(16, 24, 16, 24);
+            root.addView(empty);
+        } else {
+            int recentStart = Math.max(0, totalQuizzes - 5);
+            int recentCount = totalQuizzes - recentStart;
+            int recentTotal = 0;
+
+            for (int i = recentStart; i < totalQuizzes; i++) {
+                JSONObject item = history.optJSONObject(i);
+                if (item != null) {
+                    recentTotal += item.optInt("percentage", 0);
+                }
+            }
+
+            int recentAverage = recentCount == 0
+                    ? 0
+                    : recentTotal / recentCount;
+
+            addResultRow(
+                    root,
+                    "📌",
+                    tr("Recent average"),
+                    recentAverage + "%"
+            );
+
+            int previousStart = Math.max(0, recentStart - 5);
+            int previousCount = recentStart - previousStart;
+
+            if (previousCount > 0) {
+                int previousTotal = 0;
+
+                for (int i = previousStart; i < recentStart; i++) {
+                    JSONObject item = history.optJSONObject(i);
+                    if (item != null) {
+                        previousTotal += item.optInt("percentage", 0);
+                    }
+                }
+
+                int previousAverage = previousTotal / previousCount;
+                int difference = recentAverage - previousAverage;
+
+                String comparison;
+                if (difference > 0) {
+                    comparison = "+" + difference + "% " + tr("Improvement");
+                } else if (difference < 0) {
+                    comparison = difference + "% " + tr("Needs focus");
+                } else {
+                    comparison = tr("No change");
+                }
+
+                addResultRow(
+                        root,
+                        difference > 0 ? "📈" : difference < 0 ? "📉" : "➖",
+                        tr("Compared with previous quizzes"),
+                        comparison
+                );
+            } else {
+                TextView comparisonHint = new TextView(this);
+                comparisonHint.setText(
+                        tr("Complete at least six quizzes to compare recent and previous performance.")
+                );
+                comparisonHint.setTextSize(12);
+                comparisonHint.setTextColor(secondaryTextColor);
+                comparisonHint.setPadding(4, 4, 4, 16);
+                root.addView(comparisonHint);
+            }
+        }
+
+        TextView historyButton = createPrimaryButton(
+                tr("Quiz History")
+        );
 
         historyButton.setOnClickListener(
                 v -> showHistory()
         );
 
-        root.addView(
-                historyButton,
-                pageButtonParams()
-        );
+        root.addView(historyButton, pageButtonParams());
 
         setScrollablePage(root);
     }
