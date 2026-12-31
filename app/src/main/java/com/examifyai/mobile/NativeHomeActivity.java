@@ -2046,10 +2046,20 @@ if (dialog.getWindow() != null) {
 dialog.getButton(
         AlertDialog.BUTTON_POSITIVE
 ).setTextColor(Color.rgb(79, 70, 229));
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        .setTextSize(14);
+
+dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        .setTypeface(null, Typeface.BOLD);
 
 dialog.getButton(
         AlertDialog.BUTTON_NEGATIVE
 ).setTextColor(Color.rgb(100, 116, 139));
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+        .setTextSize(14);
+
+dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+        .setTypeface(null, Typeface.BOLD);
         TextView dialogTitle =
         dialog.findViewById(android.R.id.alertTitle);
 
