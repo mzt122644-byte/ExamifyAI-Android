@@ -1917,7 +1917,7 @@ card.setForeground(
 
             RadioButton button = new RadioButton(this);
             button.setText(String.valueOf(count));
-            buttonLabel.setTextColor(
+            button.setTextColor(
         darkMode
                 ? Color.WHITE
                 : Color.rgb(30, 41, 59)
