@@ -804,6 +804,7 @@ public void onBackPressed() {
                     selectedAnswers = null;
                     quizReview = new JSONArray();
                     currentQuestionIndex = 0;
+                    selectedPage = 0;
                     buildHomeScreen();
                 })
                 .show();
@@ -1146,6 +1147,7 @@ private void buildHomeScreen() {
 
     pageContainer = new LinearLayout(this);
     pageContainer.setOrientation(LinearLayout.VERTICAL);
+    applyDirection(pageContainer);
 
     mainRoot.addView(
             pageContainer,
@@ -1161,6 +1163,7 @@ private void buildHomeScreen() {
     bottomNavigation.setGravity(Gravity.CENTER);
     bottomNavigation.setPadding(8, 8, 8, 8);
     bottomNavigation.setElevation(16);
+    applyDirection(bottomNavigation);
 
     GradientDrawable navBackground = new GradientDrawable();
 navBackground.setColor(darkMode
@@ -3944,6 +3947,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                                 selectedAnswers = null;
                                 quizReview = new JSONArray();
                                 currentQuestionIndex = 0;
+                                selectedPage = 0;
                                 buildHomeScreen();
                             }
                     )
