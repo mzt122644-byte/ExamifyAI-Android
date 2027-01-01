@@ -26,6 +26,11 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ProgressBar;
 import android.widget.Button;
+import android.widget.SeekBar;
+import android.media.AudioTrack;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -93,6 +98,13 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
     private boolean darkMode = false;
     private boolean arabicMode = true;
+
+    // ================= EXAMIFY SOUND SYSTEM =================
+    private volatile boolean ambientMusicRunning = false;
+    private Thread ambientMusicThread;
+    private AudioTrack ambientAudioTrack;
+    private ToneGenerator soundEffects;
+    private volatile float ambientVolume = 0.16f;
 
     private String currentUserId = "";
 
@@ -240,6 +252,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
     private void showRankRewardDialog(int level) {
         if (isFinishing() || isDestroyed()) return;
+        playSoundEffect(ToneGenerator.TONE_PROP_ACK);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -395,6 +408,12 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
             case "👤 My Profile":
                 return "👤 ملفي الشخصي";
 
+            case "🎵 Sound & Music": return "🎵 الصوت والموسيقى";
+            case "Fantasy ambient music and subtle game sound effects.":
+                return "موسيقى خيالية هادئة ومؤثرات صوتية خفيفة للألعاب.";
+            case "Background music": return "موسيقى الخلفية";
+            case "Music volume": return "مستوى صوت الموسيقى";
+            case "Game sound effects": return "المؤثرات الصوتية";
             case "Dashboard":
     return "لوحة التحكم";
 
@@ -3225,6 +3244,159 @@ card.setForeground(
         layout.addView(card, params);
     }
 
+    // ================= EXAMIFY SOUND SYSTEM =================
+
+    private void startAmbientMusic() {
+        if (ambientMusicRunning || isFinishing()) return;
+        ambientMusicRunning = true;
+
+        SharedPreferences prefs = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE);
+        ambientVolume = prefs.getInt("sound_music_volume", 16) / 100f;
+
+        ambientMusicThread = new Thread(() -> {
+            final int sampleRate = 22050;
+            final int bufferSize = 2048;
+            AudioTrack track = null;
+            try {
+                int minBuffer = AudioTrack.getMinBufferSize(
+                        sampleRate,
+                        AudioFormat.CHANNEL_OUT_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT
+                );
+                track = new AudioTrack(
+                        AudioManager.STREAM_MUSIC,
+                        sampleRate,
+                        AudioFormat.CHANNEL_OUT_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT,
+                        Math.max(minBuffer, bufferSize * 4),
+                        AudioTrack.MODE_STREAM
+                );
+                ambientAudioTrack = track;
+                track.play();
+
+                short[] samples = new short[bufferSize];
+                long sampleIndex = 0;
+                while (ambientMusicRunning && !Thread.currentThread().isInterrupted()) {
+                    float volume = ambientVolume;
+                    for (int i = 0; i < bufferSize; i++, sampleIndex++) {
+                        double time = sampleIndex / (double) sampleRate;
+                        double slowPulse = 0.72 + 0.28 * Math.sin(time * 0.22);
+                        double chord = Math.sin(2 * Math.PI * 110.0 * time)
+                                + 0.55 * Math.sin(2 * Math.PI * 164.81 * time)
+                                + 0.42 * Math.sin(2 * Math.PI * 220.0 * time)
+                                + 0.25 * Math.sin(2 * Math.PI * 261.63 * time);
+                        double sample = chord * slowPulse * volume * 0.13;
+                        samples[i] = (short) (Math.max(-1.0, Math.min(1.0, sample)) * 32767);
+                    }
+                    if (!ambientMusicRunning) break;
+                    track.write(samples, 0, samples.length);
+                }
+            } catch (Exception ignored) {
+                // Audio is optional; the app remains fully usable if playback is unavailable.
+            } finally {
+                if (track != null) {
+                    try { track.pause(); } catch (Exception ignored) {}
+                    try { track.flush(); } catch (Exception ignored) {}
+                    try { track.release(); } catch (Exception ignored) {}
+                }
+                if (ambientAudioTrack == track) ambientAudioTrack = null;
+                ambientMusicRunning = false;
+            }
+        }, "ExamifyAmbientMusic");
+        ambientMusicThread.setDaemon(true);
+        ambientMusicThread.start();
+    }
+
+    private void stopAmbientMusic() {
+        ambientMusicRunning = false;
+        AudioTrack track = ambientAudioTrack;
+        if (track != null) {
+            try { track.pause(); } catch (Exception ignored) {}
+        }
+        Thread thread = ambientMusicThread;
+        if (thread != null) {
+            thread.interrupt();
+            ambientMusicThread = null;
+        }
+    }
+
+    private void playSoundEffect(int tone) {
+        boolean enabled = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
+                .getBoolean("sound_effects_enabled", true);
+        if (!enabled || isFinishing()) return;
+        try {
+            if (soundEffects == null) {
+                soundEffects = new ToneGenerator(AudioManager.STREAM_MUSIC, 45);
+            }
+            soundEffects.startTone(tone, 150);
+        } catch (Exception ignored) {
+            // Sound effects are non-essential.
+        }
+    }
+
+    private void addSoundSettings(LinearLayout root) {
+        addSectionTitle(root, tr("🎵 Sound & Music"));
+
+        TextView description = new TextView(this);
+        description.setText(tr("Fantasy ambient music and subtle game sound effects."));
+        description.setTextColor(secondaryTextColor);
+        description.setTextSize(12);
+        description.setPadding(0, 0, 0, 10);
+        root.addView(description);
+
+        android.widget.Switch musicSwitch = new android.widget.Switch(this);
+        musicSwitch.setText(tr("Background music"));
+        musicSwitch.setTextColor(textColor);
+        musicSwitch.setChecked(getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
+                .getBoolean("sound_music_enabled", false));
+        root.addView(musicSwitch);
+
+        TextView volumeLabel = new TextView(this);
+        volumeLabel.setText(tr("Music volume"));
+        volumeLabel.setTextColor(textColor);
+        volumeLabel.setTextSize(14);
+        volumeLabel.setPadding(0, 12, 0, 4);
+        root.addView(volumeLabel);
+
+        SeekBar volumeBar = new SeekBar(this);
+        volumeBar.setMax(40);
+        volumeBar.setProgress(getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
+                .getInt("sound_music_volume", 16));
+        root.addView(volumeBar);
+
+        android.widget.Switch effectsSwitch = new android.widget.Switch(this);
+        effectsSwitch.setText(tr("Game sound effects"));
+        effectsSwitch.setTextColor(textColor);
+        effectsSwitch.setChecked(getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
+                .getBoolean("sound_effects_enabled", true));
+        root.addView(effectsSwitch);
+
+        Runnable saveSoundSettings = () -> {
+            getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
+                    .putBoolean("sound_music_enabled", musicSwitch.isChecked())
+                    .putInt("sound_music_volume", volumeBar.getProgress())
+                    .putBoolean("sound_effects_enabled", effectsSwitch.isChecked())
+                    .apply();
+            ambientVolume = volumeBar.getProgress() / 100f;
+            if (musicSwitch.isChecked()) {
+                if (!ambientMusicRunning) startAmbientMusic();
+            } else {
+                stopAmbientMusic();
+            }
+        };
+
+        musicSwitch.setOnCheckedChangeListener((button, checked) -> saveSoundSettings.run());
+        volumeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                ambientVolume = progress / 100f;
+                if (fromUser) saveSoundSettings.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        effectsSwitch.setOnCheckedChangeListener((button, checked) -> saveSoundSettings.run());
+    }
+
     // ================= THEME AND LANGUAGE =================
 
     private void loadAppSettings() {
@@ -4450,6 +4622,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
             selectedAnswers[currentQuestionIndex] =
                     selected.getText().toString();
+            playSoundEffect(ToneGenerator.TONE_PROP_BEEP);
 
             currentQuestionIndex++;
 
@@ -6603,6 +6776,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         updated.setTextSize(12);
 
         root.addView(updated);
+
+        addSoundSettings(root);
 
         TextView save = createPrimaryButton(
                 tr("Save Changes")
