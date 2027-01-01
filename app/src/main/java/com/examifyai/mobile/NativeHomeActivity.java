@@ -5898,9 +5898,9 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                     JSONArray archive = new JSONArray(chatPrefs.getString("chat_history", "[]"));
                     JSONObject item = new JSONObject();
                     item.put("title", conversation[0].optJSONObject(0) != null
-                            ? conversation.optJSONObject(0).optString("content", tr("Previous chat"))
+                            ? conversation[0].optJSONObject(0).optString("content", tr("Previous chat"))
                             : tr("Previous chat"));
-                    item.put("messages", conversation);
+                    item.put("messages", conversation[0]);
                     item.put("saved_at", System.currentTimeMillis());
                     archive.put(item);
                     while (archive.length() > 20) archive.remove(0);
@@ -5935,7 +5935,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                             conversation[0] = restored;
                             persist.run();
                             messages.removeAllViews();
-                            renderAssistantConversation(messages, conversation);
+                            renderAssistantConversation(messages, conversation[0]);
                             chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
                         }).setNegativeButton(tr("Close"), null).show();
             } catch (Exception ignored) {}
@@ -5960,7 +5960,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 JSONObject payload = new JSONObject();
                 payload.put("message", question);
                 JSONArray priorHistory = new JSONArray();
-                for (int i = 0; i < conversation.length() - 1; i++) {
+                for (int i = 0; i < conversation[0].length() - 1; i++) {
                     priorHistory.put(conversation[0].get(i));
                 }
                 payload.put("history", priorHistory);
@@ -5997,8 +5997,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                                     JSONObject assistantTurn = new JSONObject();
                                     assistantTurn.put("role", "assistant");
                                     assistantTurn.put("content", finalAnswer);
-                                    conversation.put(assistantTurn);
-                                    while (conversation.length() > 20) conversation[0].remove(0);
+                                    conversation[0].put(assistantTurn);
+                                    while (conversation[0].length() > 20) conversation[0].remove(0);
                                     persist.run();
                                 } catch (Exception ignored) {}
                             }
