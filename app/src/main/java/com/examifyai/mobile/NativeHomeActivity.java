@@ -27,6 +27,8 @@ import android.widget.RadioGroup;
 import android.widget.ProgressBar;
 import android.widget.Button;
 import android.widget.SeekBar;
+import android.widget.Switch;
+import android.media.MediaPlayer;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -39,6 +41,8 @@ import java.util.Calendar;
 import java.util.Set;
 import java.util.TreeSet;
 import java.io.InputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
@@ -96,6 +100,12 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
     private boolean arabicMode = true;
 
     // ================= EXAMIFY SOUND SYSTEM =================
+    private static final String MUSIC_URL =
+            "https://raw.githubusercontent.com/mzt122644-byte/ExamifyAI-Android/main/examify_ai_music.ogg";
+    private static final String MUSIC_FILE_NAME = "examify_ai_background.ogg";
+    private MediaPlayer ambientMusicPlayer;
+    private boolean musicDownloadInProgress = false;
+    private boolean homeScreenReady = false;
 
     private String currentUserId = "";
 
@@ -972,6 +982,26 @@ protected void onCreate(Bundle savedInstanceState) {
 }
 
 @Override
+protected void onResume() {
+    super.onResume();
+    if (homeScreenReady) startAmbientMusic();
+}
+
+@Override
+protected void onPause() {
+    homeScreenReady = false;
+    stopAmbientMusic();
+    super.onPause();
+}
+
+@Override
+protected void onDestroy() {
+    homeScreenReady = false;
+    stopAmbientMusic();
+    super.onDestroy();
+}
+
+@Override
 protected void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
 
@@ -1392,6 +1422,8 @@ navBackground.setStroke(
     setContentView(mainRoot);
 
     renderSelectedPage();
+    homeScreenReady = true;
+    startAmbientMusic();
     showFirstLaunchOnboarding();
 }
 
@@ -3234,16 +3266,191 @@ card.setForeground(
         layout.addView(card, params);
     }
 
-    // Music player will use the approved instrumental asset.
-    private void stopAmbientMusic() { }
+    // ================= BACKGROUND MUSIC =================
+
+    private File getAmbientMusicFile() {
+        return new File(getFilesDir(), MUSIC_FILE_NAME);
+    }
+
+    private boolean isMusicEnabled() {
+        return getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
+                .getBoolean("background_music_enabled", true);
+    }
+
+    private float getMusicVolume() {
+        return getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
+                .getInt("background_music_volume", 65) / 100f;
+    }
+
+    private void startAmbientMusic() {
+        if (!homeScreenReady || isFinishing() || isDestroyed()
+                || !isMusicEnabled() || ambientMusicPlayer != null
+                || musicDownloadInProgress) {
+            return;
+        }
+
+        File musicFile = getAmbientMusicFile();
+        if (musicFile.exists() && musicFile.length() > 1024) {
+            prepareAndPlayAmbientMusic(musicFile);
+            return;
+        }
+
+        musicDownloadInProgress = true;
+        Request request = new Request.Builder().url(MUSIC_URL).get().build();
+        client.newCall(request).enqueue(new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                musicDownloadInProgress = false;
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                try (Response closeable = response) {
+                    if (!closeable.isSuccessful() || closeable.body() == null) {
+                        return;
+                    }
+                    File temporary = new File(getFilesDir(), MUSIC_FILE_NAME + ".tmp");
+                    try (InputStream input = closeable.body().byteStream();
+                         FileOutputStream output = new FileOutputStream(temporary)) {
+                        byte[] buffer = new byte[8192];
+                        int count;
+                        while ((count = input.read(buffer)) != -1) {
+                            output.write(buffer, 0, count);
+                        }
+                        output.flush();
+                    }
+                    if (temporary.length() > 1024) {
+                        File destination = getAmbientMusicFile();
+                        if (destination.exists()) destination.delete();
+                        if (!temporary.renameTo(destination)) {
+                            try (InputStream input = new java.io.FileInputStream(temporary);
+                                 FileOutputStream output = new FileOutputStream(destination)) {
+                                byte[] buffer = new byte[8192];
+                                int count;
+                                while ((count = input.read(buffer)) != -1) {
+                                    output.write(buffer, 0, count);
+                                }
+                            }
+                            temporary.delete();
+                        }
+                    } else {
+                        temporary.delete();
+                    }
+                } finally {
+                    musicDownloadInProgress = false;
+                }
+
+                runOnUiThread(() -> {
+                    if (homeScreenReady && isMusicEnabled() && !isFinishing()) {
+                        File downloaded = getAmbientMusicFile();
+                        if (downloaded.exists() && downloaded.length() > 1024) {
+                            prepareAndPlayAmbientMusic(downloaded);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void prepareAndPlayAmbientMusic(File musicFile) {
+        if (!homeScreenReady || !isMusicEnabled() || isFinishing()
+                || ambientMusicPlayer != null) return;
+
+        try {
+            MediaPlayer player = new MediaPlayer();
+            ambientMusicPlayer = player;
+            player.setDataSource(musicFile.getAbsolutePath());
+            player.setLooping(true);
+            float volume = getMusicVolume();
+            player.setVolume(volume, volume);
+            player.setOnPreparedListener(mp -> {
+                if (ambientMusicPlayer == mp && homeScreenReady && isMusicEnabled()) {
+                    mp.start();
+                } else {
+                    mp.release();
+                    if (ambientMusicPlayer == mp) ambientMusicPlayer = null;
+                }
+            });
+            player.setOnErrorListener((mp, what, extra) -> {
+                mp.release();
+                if (ambientMusicPlayer == mp) ambientMusicPlayer = null;
+                return true;
+            });
+            player.prepareAsync();
+        } catch (Exception e) {
+            if (ambientMusicPlayer != null) {
+                try { ambientMusicPlayer.release(); } catch (Exception ignored) { }
+                ambientMusicPlayer = null;
+            }
+        }
+    }
+
+    private void stopAmbientMusic() {
+        MediaPlayer player = ambientMusicPlayer;
+        ambientMusicPlayer = null;
+        if (player != null) {
+            try {
+                if (player.isPlaying()) player.stop();
+            } catch (Exception ignored) { }
+            try { player.release(); } catch (Exception ignored) { }
+        }
+    }
 
     private void addSoundSettings(LinearLayout root) {
         addSectionTitle(root, tr("🎵 Sound & Music"));
+
         TextView info = new TextView(this);
-        info.setText(tr("A new instrumental soundtrack is being prepared."));
+        info.setText(tr("Play ambient music in the background while using the app."));
         info.setTextColor(secondaryTextColor);
         info.setTextSize(13);
+        info.setPadding(0, 0, 0, 12);
         root.addView(info);
+
+        Switch musicSwitch = new Switch(this);
+        musicSwitch.setText(tr("Background music"));
+        musicSwitch.setTextColor(textColor);
+        musicSwitch.setChecked(isMusicEnabled());
+        musicSwitch.setPadding(0, 8, 0, 8);
+        root.addView(musicSwitch);
+
+        TextView volumeLabel = new TextView(this);
+        volumeLabel.setText(tr("Music volume") + " • "
+                + Math.round(getMusicVolume() * 100) + "%");
+        volumeLabel.setTextColor(textColor);
+        volumeLabel.setTextSize(14);
+        volumeLabel.setPadding(0, 12, 0, 4);
+        root.addView(volumeLabel);
+
+        SeekBar volumeBar = new SeekBar(this);
+        volumeBar.setMax(100);
+        volumeBar.setProgress(Math.round(getMusicVolume() * 100));
+        root.addView(volumeBar);
+
+        musicSwitch.setOnCheckedChangeListener((button, enabled) -> {
+            getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
+                    .putBoolean("background_music_enabled", enabled).apply();
+            if (enabled) {
+                startAmbientMusic();
+            } else {
+                stopAmbientMusic();
+            }
+        });
+
+        volumeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int safeProgress = Math.max(0, progress);
+                volumeLabel.setText(tr("Music volume") + " • " + safeProgress + "%");
+                float volume = safeProgress / 100f;
+                if (ambientMusicPlayer != null) {
+                    try { ambientMusicPlayer.setVolume(volume, volume); } catch (Exception ignored) { }
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
+                        .putInt("background_music_volume", seekBar.getProgress()).apply();
+            }
+        });
     }
 
     // ================= THEME AND LANGUAGE =================
