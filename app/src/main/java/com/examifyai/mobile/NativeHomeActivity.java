@@ -1052,6 +1052,18 @@ case "Your Learning":
                 return "تم استلام المكافأة";
             case "Complete a quiz to unlock your reward.":
                 return "أكمل اختباراً لفتح مكافأتك.";
+            case "Daily Login Reward":
+                return "مكافأة تسجيل الدخول اليومية";
+            case "Claim your daily 5 XP":
+                return "استلم مكافأتك اليومية: 5 XP";
+            case "Daily Quest Complete!":
+                return "اكتمل تحدي اليوم!";
+            case "Claim":
+                return "استلام";
+            case "Claimed":
+                return "تم الاستلام";
+            case "Awesome!":
+                return "رائع!";
             case "Learning tools":
                 return "أدوات التعلم";
 
