@@ -29,6 +29,13 @@ import android.widget.Button;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.media.MediaPlayer;
+import android.media.ToneGenerator;
+import android.media.AudioManager;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognizerIntent;
+import android.speech.RecognitionListener;
+import android.speech.tts.TextToSpeech;
+import android.content.pm.PackageManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -107,6 +114,12 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
     private MediaPlayer ambientMusicPlayer;
     private boolean musicDownloadInProgress = false;
     private boolean homeScreenReady = false;
+    private ToneGenerator soundToneGenerator;
+    private TextToSpeech assistantTts;
+    private boolean ttsReady = false;
+    private SpeechRecognizer speechRecognizer;
+    private EditText voiceInputTarget;
+    private static final int AUDIO_PERMISSION_REQUEST = 7412;
 
     private String currentUserId = "";
 
@@ -219,7 +232,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
                 .apply();
 
         saveXPToSupabase(newXP);
-        runOnUiThread(() -> showXpGainAnimation(points));
+        runOnUiThread(() -> { playUiSound(ToneGenerator.TONE_PROP_BEEP2); showXpGainAnimation(points); });
 
         // Claim each reached rank reward only once for this account.
         if (newLevel > oldLevel) {
@@ -234,7 +247,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
                         .putInt("claimed_level", newLevel)
                         .apply();
 
-                runOnUiThread(() -> showRankRewardDialog(newLevel));
+                runOnUiThread(() -> { playRankUpSound(); showRankRewardDialog(newLevel); });
             }
         }
     }
@@ -1170,6 +1183,7 @@ protected void onCreate(Bundle savedInstanceState) {
     }
 
     loadAppSettings();
+    initializeAssistantTts();
     loadCurrentUserId();
     showSplashScreen();
 }
@@ -1190,6 +1204,9 @@ protected void onPause() {
 protected void onDestroy() {
     homeScreenReady = false;
     stopAmbientMusic();
+    if (speechRecognizer != null) { speechRecognizer.cancel(); speechRecognizer.destroy(); speechRecognizer = null; }
+    if (assistantTts != null) { assistantTts.stop(); assistantTts.shutdown(); assistantTts = null; }
+    releaseSoundGenerator();
     super.onDestroy();
 }
 
@@ -3597,6 +3614,145 @@ card.setForeground(
         layout.addView(card, params);
     }
 
+
+    // ================= VOICE AND RPG AUDIO =================
+    private boolean isSoundEffectsEnabled() {
+        return getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).getBoolean("sound_effects_enabled", true);
+    }
+    private boolean isVoiceReplyEnabled() {
+        return getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).getBoolean("assistant_voice_replies", false);
+    }
+    private void releaseSoundGenerator() {
+        if (soundToneGenerator != null) {
+            try { soundToneGenerator.release(); } catch (Exception ignored) { }
+            soundToneGenerator = null;
+        }
+    }
+    private void playUiSound(int tone) {
+        if (!isSoundEffectsEnabled() || isFinishing() || isDestroyed()) return;
+        try {
+            if (soundToneGenerator == null) soundToneGenerator = new ToneGenerator(AudioManager.STREAM_MUSIC, 72);
+            soundToneGenerator.startTone(tone, 115);
+        } catch (Exception ignored) { }
+    }
+    private void playRankUpSound() {
+        if (!isSoundEffectsEnabled() || isFinishing() || isDestroyed()) return;
+        final ToneGenerator player;
+        try { player = new ToneGenerator(AudioManager.STREAM_MUSIC, 82); }
+        catch (Exception error) { return; }
+        player.startTone(ToneGenerator.TONE_PROP_BEEP, 180);
+        new Handler(Looper.getMainLooper()).postDelayed(() ->
+                player.startTone(ToneGenerator.TONE_PROP_ACK, 210), 190);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            player.startTone(ToneGenerator.TONE_PROP_PROMPT, 420);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try { player.release(); } catch (Exception ignored) { }
+            }, 460);
+        }, 430);
+    }
+    private void initializeAssistantTts() {
+        assistantTts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS && assistantTts != null) {
+                int result = assistantTts.setLanguage(arabicMode ? new Locale("ar") : Locale.US);
+                ttsReady = result != TextToSpeech.LANG_MISSING_DATA
+                        && result != TextToSpeech.LANG_NOT_SUPPORTED;
+                assistantTts.setSpeechRate(0.96f);
+            }
+        });
+    }
+    private void speakAssistantText(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        if (assistantTts == null) {
+            initializeAssistantTts();
+            Toast.makeText(this, tr("Voice is preparing. Try again."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!ttsReady) {
+            Toast.makeText(this, tr("Text-to-speech language is unavailable on this device."), Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            assistantTts.setLanguage(arabicMode ? new Locale("ar") : Locale.US);
+            assistantTts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "examify_assistant_reply");
+        } catch (Exception ignored) { }
+    }
+    private void speakLatestAssistantReply(JSONArray conversation) {
+        if (conversation == null) return;
+        for (int i = conversation.length() - 1; i >= 0; i--) {
+            JSONObject turn = conversation.optJSONObject(i);
+            if (turn != null && "assistant".equals(turn.optString("role"))) {
+                speakAssistantText(turn.optString("content", ""));
+                return;
+            }
+        }
+        Toast.makeText(this, tr("No assistant reply to read yet."), Toast.LENGTH_SHORT).show();
+    }
+    private void startVoiceInput(EditText target) {
+        voiceInputTarget = target;
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            Toast.makeText(this, tr("Speech recognition is not available on this device."), Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, AUDIO_PERMISSION_REQUEST);
+            return;
+        }
+        launchSpeechRecognition();
+    }
+    private void launchSpeechRecognition() {
+        try {
+            if (speechRecognizer != null) {
+                speechRecognizer.cancel();
+                speechRecognizer.destroy();
+            }
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) {
+                    Toast.makeText(NativeHomeActivity.this, tr("Listening..."), Toast.LENGTH_SHORT).show();
+                }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float rmsdB) { }
+                @Override public void onBufferReceived(byte[] buffer) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onError(int error) {
+                    Toast.makeText(NativeHomeActivity.this, tr("Voice input could not be completed. Try again."), Toast.LENGTH_SHORT).show();
+                }
+                @Override public void onResults(Bundle results) {
+                    if (voiceInputTarget == null || results == null) return;
+                    java.util.ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (matches != null && !matches.isEmpty()) {
+                        String existing = voiceInputTarget.getText().toString().trim();
+                        String recognized = matches.get(0);
+                        voiceInputTarget.setText(existing.isEmpty() ? recognized : existing + " " + recognized);
+                        voiceInputTarget.setSelection(voiceInputTarget.getText().length());
+                    }
+                }
+                @Override public void onPartialResults(Bundle partialResults) { }
+                @Override public void onEvent(int eventType, Bundle params) { }
+            });
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, arabicMode ? "ar" : "en-US");
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, arabicMode ? "تحدث الآن..." : "Speak now...");
+            speechRecognizer.startListening(intent);
+        } catch (Exception error) {
+            Toast.makeText(this, tr("Unable to start voice input."), Toast.LENGTH_LONG).show();
+        }
+    }
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == AUDIO_PERMISSION_REQUEST) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                launchSpeechRecognition();
+            } else {
+                Toast.makeText(this, tr("Microphone permission is required for voice input."), Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
     // ================= BACKGROUND MUSIC =================
 
     private File getAmbientMusicFile() {
@@ -3736,6 +3892,26 @@ card.setForeground(
         info.setTextSize(13);
         info.setPadding(0, 0, 0, 12);
         root.addView(info);
+
+        Switch effectsSwitch = new Switch(this);
+        effectsSwitch.setText(tr("RPG sound effects"));
+        effectsSwitch.setTextColor(textColor);
+        effectsSwitch.setChecked(isSoundEffectsEnabled());
+        effectsSwitch.setPadding(0, 8, 0, 8);
+        root.addView(effectsSwitch);
+        effectsSwitch.setOnCheckedChangeListener((button, enabled) ->
+                getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
+                        .putBoolean("sound_effects_enabled", enabled).apply());
+
+        Switch voiceSwitch = new Switch(this);
+        voiceSwitch.setText(tr("Speak assistant replies"));
+        voiceSwitch.setTextColor(textColor);
+        voiceSwitch.setChecked(isVoiceReplyEnabled());
+        voiceSwitch.setPadding(0, 8, 0, 8);
+        root.addView(voiceSwitch);
+        voiceSwitch.setOnCheckedChangeListener((button, enabled) ->
+                getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
+                        .putBoolean("assistant_voice_replies", enabled).apply());
 
         Switch musicSwitch = new Switch(this);
         musicSwitch.setText(tr("Background music"));
@@ -5015,9 +5191,11 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             boolean correctNow = activeOptions != null && answerIndex >= 0 && answerIndex < activeOptions.length()
                     && selected.getText().toString().trim().equalsIgnoreCase(activeOptions.optString(answerIndex).trim());
             if (correctNow) {
+                playUiSound(ToneGenerator.TONE_PROP_ACK);
                 quizCorrectStreak++;
                 if (quizCorrectStreak >= 3) showCriticalAnswerAnimation();
             } else {
+                playUiSound(ToneGenerator.TONE_PROP_NACK);
                 quizCorrectStreak = 0;
                 selected.animate().translationX(sidebarDp(5)).setDuration(55)
                         .withEndAction(() -> selected.animate().translationX(0).setDuration(55).start()).start();
@@ -6470,10 +6648,23 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 darkMode ? Color.rgb(71,85,105) : Color.rgb(203,213,225), 16));
         composer.addView(input, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView microphone = createSecondaryButton("🎙");
+        microphone.setContentDescription(tr("Voice input"));
+        LinearLayout.LayoutParams micParams = new LinearLayout.LayoutParams(-2, -2);
+        micParams.setMargins(6, 0, 0, 0);
+        composer.addView(microphone, micParams);
+        microphone.setOnClickListener(v -> startVoiceInput(input));
+
+        TextView speakLast = createSecondaryButton("🔊");
+        speakLast.setContentDescription(tr("Read latest reply aloud"));
+        LinearLayout.LayoutParams speakParams = new LinearLayout.LayoutParams(-2, -2);
+        speakParams.setMargins(6, 0, 0, 0);
+        composer.addView(speakLast, speakParams);
+        speakLast.setOnClickListener(v -> speakLatestAssistantReply(conversation[0]));
+
         TextView send = createPrimaryButton(tr("Send"));
-        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        sendParams.setMargins(8, 0, 0, 0);
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(-2, -2);
+        sendParams.setMargins(6, 0, 0, 0);
         composer.addView(send, sendParams);
         root.addView(composer);
 
@@ -6636,6 +6827,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                         send.setEnabled(true);
 
                         if (ok) {
+                            if (isVoiceReplyEnabled()) speakAssistantText(finalAnswer);
+                            playUiSound(ToneGenerator.TONE_PROP_PROMPT);
                             try {
                                 JSONObject assistantTurn = new JSONObject();
                                 assistantTurn.put("role", "assistant");
