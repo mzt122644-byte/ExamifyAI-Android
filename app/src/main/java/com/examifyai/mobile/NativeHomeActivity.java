@@ -1075,8 +1075,7 @@ case "Your Learning":
                 return "استلام";
             case "Claimed":
                 return "تم الاستلام";
-            case "Awesome!":
-                return "رائع!";
+
             case "Learning tools":
                 return "أدوات التعلم";
 
