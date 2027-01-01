@@ -1408,33 +1408,23 @@ private void buildHomeScreen() {
     bottomNavigation = new LinearLayout(this);
     bottomNavigation.setOrientation(LinearLayout.HORIZONTAL);
     bottomNavigation.setGravity(Gravity.CENTER);
-    bottomNavigation.setPadding(8, 8, 8, 8);
-    bottomNavigation.setElevation(16);
+    bottomNavigation.setPadding(sidebarDp(7), sidebarDp(7), sidebarDp(7), sidebarDp(7));
+    bottomNavigation.setElevation(sidebarDp(12));
     applyDirection(bottomNavigation);
 
     GradientDrawable navBackground = new GradientDrawable();
-navBackground.setColor(darkMode
-        ? Color.rgb(30, 41, 59)
-        : Color.WHITE);
-
-navBackground.setCornerRadius(28);
-
-navBackground.setStroke(
-        1,
-        darkMode
-                ? Color.rgb(71, 85, 105)
-                : Color.rgb(226, 232, 240)
-);
+    navBackground.setColor(darkMode ? Color.rgb(15, 23, 42) : Color.WHITE);
+    navBackground.setCornerRadius(sidebarDp(23));
+    navBackground.setStroke(1, darkMode
+            ? Color.rgb(51, 65, 85)
+            : Color.rgb(226, 232, 240));
     bottomNavigation.setBackground(navBackground);
 
-    LinearLayout.LayoutParams navParams =
-            new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-
-    navParams.setMargins(18, 8, 18, 20);
-
+    LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            sidebarDp(76)
+    );
+    navParams.setMargins(sidebarDp(14), sidebarDp(7), sidebarDp(14), sidebarDp(14));
     mainRoot.addView(bottomNavigation, navParams);
 
     setContentView(mainRoot);
@@ -2092,108 +2082,66 @@ private void renderSelectedPage() {
 // ================= FLOATING BOTTOM NAVIGATION =================
 
 private void updateBottomNavigation() {
-
     if (bottomNavigation == null) return;
-
     bottomNavigation.removeAllViews();
 
-    addNavigationItem(
-            "🏠",
-            tr("Dashboard"),
-            0
-    );
-
-    addNavigationItem(
-            "⚔️",
-            tr("Create Quiz"),
-            1
-    );
-
-    addNavigationItem(
-            "📚",
-            tr("Your Learning"),
-            2
-    );
+    addNavigationItem("⌂", tr("Dashboard"), 0);
+    addNavigationItem("⚔", tr("Create Quiz"), 1);
+    addNavigationItem("▤", tr("Your Learning"), 2);
 }
 
-
-// ================= NAVIGATION ITEM =================
-
-private void addNavigationItem(
-        String icon,
-        String title,
-        int page
-) {
+private void addNavigationItem(String icon, String title, int page) {
+    boolean active = selectedPage == page;
+    int accent = Color.rgb(79, 70, 229);
+    int inactive = darkMode ? Color.rgb(148, 163, 184) : Color.rgb(100, 116, 139);
 
     LinearLayout item = new LinearLayout(this);
     item.setOrientation(LinearLayout.VERTICAL);
     item.setGravity(Gravity.CENTER);
-    item.setPadding(4, 8, 4, 8);
-    item.setMinimumHeight(58);
-
-    if (selectedPage == page) {
-
-        GradientDrawable activeBackground =
-                new GradientDrawable();
-
-        activeBackground.setColor(
-        darkMode
-                ? Color.rgb(49, 46, 129)
-                : Color.rgb(238, 240, 255)
-);
-
-activeBackground.setCornerRadius(18);
-
-activeBackground.setStroke(
-        1,
-        darkMode
-                ? Color.rgb(99, 102, 241)
-                : Color.rgb(199, 210, 254)
-);
-
-        item.setBackground(activeBackground);
-    }
+    item.setPadding(sidebarDp(3), sidebarDp(5), sidebarDp(3), sidebarDp(4));
+    item.setMinimumHeight(sidebarDp(60));
+    item.setBackground(createRoundedBackground(
+            active
+                    ? (darkMode ? Color.rgb(67, 56, 202) : Color.rgb(238, 242, 255))
+                    : (darkMode ? Color.rgb(15, 23, 42) : Color.WHITE),
+            active
+                    ? (darkMode ? Color.rgb(99, 102, 241) : Color.rgb(199, 210, 254))
+                    : (darkMode ? Color.rgb(15, 23, 42) : Color.WHITE),
+            17
+    ));
+    item.setClickable(true);
+    item.setFocusable(true);
 
     TextView iconView = new TextView(this);
     iconView.setText(icon);
-    iconView.setTextSize(22);
+    iconView.setTextSize(23);
     iconView.setGravity(Gravity.CENTER);
+    iconView.setTextColor(active ? (darkMode ? Color.WHITE : accent) : inactive);
+    item.addView(iconView);
 
     TextView titleView = new TextView(this);
     titleView.setText(title);
-    titleView.setTextSize(11);
+    titleView.setTextSize(10);
     titleView.setGravity(Gravity.CENTER);
-    titleView.setTypeface(
-            null,
-            selectedPage == page
-                    ? Typeface.BOLD
-                    : Typeface.NORMAL
-    );
-
-    titleView.setTextColor(
-            selectedPage == page
-                    ? Color.rgb(99, 102, 241)
-                    : secondaryTextColor
-    );
-
-    item.addView(iconView);
-    item.addView(titleView);
+    titleView.setSingleLine(true);
+    titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    titleView.setTypeface(null, active ? Typeface.BOLD : Typeface.MEDIUM);
+    titleView.setTextColor(active ? (darkMode ? Color.WHITE : accent) : inactive);
+    LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, sidebarDp(17));
+    titleParams.topMargin = sidebarDp(1);
+    item.addView(titleView, titleParams);
 
     item.setOnClickListener(v -> {
-
+        if (selectedPage == page) return;
         selectedPage = page;
-
         renderSelectedPage();
     });
 
-    bottomNavigation.addView(
-            item,
-            new LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1
-            )
-    );
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+    params.setMargins(sidebarDp(3), 0, sidebarDp(3), 0);
+    bottomNavigation.addView(item, params);
 }
 
     // ================= PLAYER DASHBOARD =================
