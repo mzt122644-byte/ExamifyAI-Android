@@ -6378,6 +6378,9 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
     }
 
     private void showStudyAssistant() {
+        // Keep the message composer visible and resize the conversation when the keyboard opens.
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+
         String assistantPrefsName = getAssistantChatPreferencesName();
         if (assistantPrefsName == null) {
             Toast.makeText(this, tr("Please sign in first."), Toast.LENGTH_LONG).show();
@@ -6432,6 +6435,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         ScrollView chatScroll = new ScrollView(this);
         chatScroll.setFillViewport(true);
         chatScroll.setVerticalScrollBarEnabled(false);
+        chatScroll.setSmoothScrollingEnabled(true);
+        chatScroll.setClipToPadding(false);
         LinearLayout messages = new LinearLayout(this);
         messages.setOrientation(LinearLayout.VERTICAL);
         messages.setPadding(2, 8, 2, 12);
@@ -6460,6 +6465,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         input.setTextColor(textColor);
         input.setHintTextColor(secondaryTextColor);
         input.setHint(tr("Type your study question..."));
+        input.setVerticalScrollBarEnabled(true);
         input.setPadding(13, 10, 13, 10);
         input.setBackground(createRoundedBackground(backgroundColor,
                 darkMode ? Color.rgb(71,85,105) : Color.rgb(203,213,225), 16));
@@ -6471,6 +6477,13 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         sendParams.setMargins(8, 0, 0, 0);
         composer.addView(send, sendParams);
         root.addView(composer);
+
+        // When the input receives focus, keep the latest messages in view above the keyboard.
+        input.setOnFocusChangeListener((view, hasFocus) -> {
+            if (hasFocus) {
+                chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+            }
+        });
 
         Runnable persist = () -> chatPrefs.edit()
                 .putString("active_chat", conversation[0].toString()).apply();
@@ -6543,6 +6556,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         });
 
         setContentView(root);
+        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
     }
 
     private void requestAssistantReply(
