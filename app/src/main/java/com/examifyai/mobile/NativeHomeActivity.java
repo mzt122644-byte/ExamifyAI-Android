@@ -217,6 +217,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
                 .apply();
 
         saveXPToSupabase(newXP);
+        runOnUiThread(() -> showXpGainAnimation(points));
 
         // Claim each reached rank reward only once for this account.
         if (newLevel > oldLevel) {
@@ -234,6 +235,42 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
                 runOnUiThread(() -> showRankRewardDialog(newLevel));
             }
         }
+    }
+
+    private void showXpGainAnimation(int points) {
+        if (isFinishing() || isDestroyed() || points <= 0) return;
+        android.view.View decor = getWindow().getDecorView();
+        if (!(decor instanceof android.view.ViewGroup)) return;
+
+        TextView popup = new TextView(this);
+        popup.setText("+" + points + " XP  ✦");
+        popup.setTextColor(COLOR_GOLD);
+        popup.setTextSize(19);
+        popup.setTypeface(null, Typeface.BOLD);
+        popup.setGravity(Gravity.CENTER);
+        popup.setShadowLayer(12f, 0f, 2f, Color.BLACK);
+        popup.setPadding(18, 10, 18, 10);
+        popup.setBackground(createRoundedBackground(
+                darkMode ? Color.rgb(30, 41, 59) : Color.WHITE,
+                COLOR_GOLD, 22));
+
+        android.widget.FrameLayout.LayoutParams params =
+                new android.widget.FrameLayout.LayoutParams(
+                        -2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        params.topMargin = (int) (105 * getResources().getDisplayMetrics().density);
+        android.view.ViewGroup root = (android.view.ViewGroup) decor;
+        root.addView(popup, params);
+        popup.setAlpha(0f);
+        popup.setScaleX(0.75f);
+        popup.setScaleY(0.75f);
+        popup.setTranslationY(18f);
+        popup.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setDuration(260)
+                .withEndAction(() -> popup.animate().alpha(0f)
+                        .translationY(-55f).setStartDelay(650)
+                        .setDuration(420)
+                        .withEndAction(() -> root.removeView(popup)).start())
+                .start();
     }
 
     private String getRankRewardName(int level) {
@@ -333,6 +370,15 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
                     .setStartDelay(180)
                     .setDuration(420)
                     .start();
+
+            celebration.setRotation(-8f);
+            celebration.animate().rotation(8f).setDuration(420)
+                    .withEndAction(() -> celebration.animate().rotation(-5f)
+                            .setDuration(420).withEndAction(() ->
+                                    celebration.animate().rotation(0f)
+                                            .setDuration(260).start()).start())
+                    .start();
+            badge.setElevation(14f);
 
             rewardDialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setTextColor(COLOR_INDIGO);
@@ -1859,6 +1905,19 @@ private void renderSelectedPage() {
             );
             achievementRow.addView(achievementStatus);
             achievementCard.addView(achievementRow);
+            achievementRow.setAlpha(0f);
+            achievementRow.setTranslationY(12f);
+            achievementRow.postDelayed(() -> achievementRow.animate()
+                    .alpha(1f).translationY(0f).setDuration(260)
+                    .start(), i * 45L);
+            if (unlocked) {
+                achievementIcon.setScaleX(0.85f);
+                achievementIcon.setScaleY(0.85f);
+                achievementIcon.animate().scaleX(1f).scaleY(1f)
+                        .setDuration(380)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator())
+                        .start();
+            }
 
             if (i < achievementTitles.length - 1) {
                 View divider = new View(this);
@@ -2698,6 +2757,11 @@ private void addNavigationItem(String icon, String title, int page) {
                 android.content.res.ColorStateList.valueOf(COLOR_GOLD));
         card.addView(progress, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 8));
+        progress.setScaleY(1.35f);
+        progress.setProgress(0);
+        progress.post(() -> android.animation.ObjectAnimator.ofInt(
+                progress, "progress", 0, Math.min(completedToday, 1))
+                .setDuration(650).start());
 
         TextView status = new TextView(this);
         status.setText(completedToday > 0
@@ -2872,6 +2936,12 @@ private void addNavigationItem(String icon, String title, int page) {
                             (int) (190 * getResources().getDisplayMetrics().density)
                     )
             );
+            graph.setAlpha(0f);
+            graph.setTranslationY(10f);
+            graph.post(() -> graph.animate().alpha(1f).translationY(0f)
+                    .setDuration(650)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .start());
 
             TextView chartLegend = new TextView(this);
             chartLegend.setText("● " + tr("Score") + " (%)");
@@ -6814,7 +6884,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         ProgressBar profileProgress = new ProgressBar(
                 this, null, android.R.attr.progressBarStyleHorizontal);
         profileProgress.setMax(100);
-        profileProgress.setProgress(profileRankProgress);
+        profileProgress.setProgress(0);
         if (android.os.Build.VERSION.SDK_INT >= 21) {
             profileProgress.setProgressTintList(
                     android.content.res.ColorStateList.valueOf(COLOR_GOLD));
@@ -6827,6 +6897,10 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                         LinearLayout.LayoutParams.MATCH_PARENT, 11);
         profileProgressParams.setMargins(8, 2, 8, 8);
         rankCard.addView(profileProgress, profileProgressParams);
+        profileProgress.post(() ->
+                android.animation.ObjectAnimator.ofInt(
+                        profileProgress, "progress", 0, profileRankProgress)
+                        .setDuration(850).start());
 
         TextView remaining = new TextView(this);
         remaining.setText(profileMaxRank
@@ -6842,6 +6916,30 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 rankCard,
                 pageButtonParams()
         );
+
+        // RPG player statistics
+        JSONArray profileHistory = getSavedHistory();
+        int profileCorrect = 0;
+        int profileQuestions = 0;
+        for (int i = 0; i < profileHistory.length(); i++) {
+            JSONObject item = profileHistory.optJSONObject(i);
+            if (item == null) continue;
+            profileCorrect += item.optInt("score", 0);
+            profileQuestions += item.optInt("total", 0);
+        }
+        int profileAccuracy = profileQuestions == 0 ? 0
+                : profileCorrect * 100 / profileQuestions;
+        int[] profileStreak = getLearningStreakStats(profileHistory);
+        LinearLayout profileStats = new LinearLayout(this);
+        profileStats.setOrientation(LinearLayout.HORIZONTAL);
+        applyDirection(profileStats);
+        addDashboardCard(profileStats, "📝",
+                String.valueOf(profileHistory.length()), tr("Quizzes"), COLOR_INDIGO);
+        addDashboardCard(profileStats, "🎯",
+                profileAccuracy + "%", tr("Accuracy"), COLOR_SUCCESS);
+        addDashboardCard(profileStats, "🔥",
+                profileStreak[0] + " " + tr("days"), tr("Current streak"), COLOR_GOLD);
+        root.addView(profileStats);
 
         // PROFILE FIELDS
 
