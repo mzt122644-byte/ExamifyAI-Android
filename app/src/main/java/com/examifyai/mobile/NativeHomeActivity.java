@@ -3244,157 +3244,16 @@ card.setForeground(
         layout.addView(card, params);
     }
 
-    // ================= EXAMIFY SOUND SYSTEM =================
-
-    private void startAmbientMusic() {
-        if (ambientMusicRunning || isFinishing()) return;
-        ambientMusicRunning = true;
-
-        SharedPreferences prefs = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE);
-        ambientVolume = prefs.getInt("sound_music_volume", 16) / 100f;
-
-        ambientMusicThread = new Thread(() -> {
-            final int sampleRate = 22050;
-            final int bufferSize = 2048;
-            AudioTrack track = null;
-            try {
-                int minBuffer = AudioTrack.getMinBufferSize(
-                        sampleRate,
-                        AudioFormat.CHANNEL_OUT_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT
-                );
-                track = new AudioTrack(
-                        AudioManager.STREAM_MUSIC,
-                        sampleRate,
-                        AudioFormat.CHANNEL_OUT_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT,
-                        Math.max(minBuffer, bufferSize * 4),
-                        AudioTrack.MODE_STREAM
-                );
-                ambientAudioTrack = track;
-                track.play();
-
-                short[] samples = new short[bufferSize];
-                long sampleIndex = 0;
-                while (ambientMusicRunning && !Thread.currentThread().isInterrupted()) {
-                    float volume = ambientVolume;
-                    for (int i = 0; i < bufferSize; i++, sampleIndex++) {
-                        double time = sampleIndex / (double) sampleRate;
-                        double slowPulse = 0.72 + 0.28 * Math.sin(time * 0.22);
-                        double chord = Math.sin(2 * Math.PI * 110.0 * time)
-                                + 0.55 * Math.sin(2 * Math.PI * 164.81 * time)
-                                + 0.42 * Math.sin(2 * Math.PI * 220.0 * time)
-                                + 0.25 * Math.sin(2 * Math.PI * 261.63 * time);
-                        double sample = chord * slowPulse * volume * 0.13;
-                        samples[i] = (short) (Math.max(-1.0, Math.min(1.0, sample)) * 32767);
-                    }
-                    if (!ambientMusicRunning) break;
-                    track.write(samples, 0, samples.length);
-                }
-            } catch (Exception ignored) {
-                // Audio is optional; the app remains fully usable if playback is unavailable.
-            } finally {
-                if (track != null) {
-                    try { track.pause(); } catch (Exception ignored) {}
-                    try { track.flush(); } catch (Exception ignored) {}
-                    try { track.release(); } catch (Exception ignored) {}
-                }
-                if (ambientAudioTrack == track) ambientAudioTrack = null;
-                ambientMusicRunning = false;
-            }
-        }, "ExamifyAmbientMusic");
-        ambientMusicThread.setDaemon(true);
-        ambientMusicThread.start();
-    }
-
-    private void stopAmbientMusic() {
-        ambientMusicRunning = false;
-        AudioTrack track = ambientAudioTrack;
-        if (track != null) {
-            try { track.pause(); } catch (Exception ignored) {}
-        }
-        Thread thread = ambientMusicThread;
-        if (thread != null) {
-            thread.interrupt();
-            ambientMusicThread = null;
-        }
-    }
-
-    private void playSoundEffect(int tone) {
-        boolean enabled = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
-                .getBoolean("sound_effects_enabled", true);
-        if (!enabled || isFinishing()) return;
-        try {
-            if (soundEffects == null) {
-                soundEffects = new ToneGenerator(AudioManager.STREAM_MUSIC, 45);
-            }
-            soundEffects.startTone(tone, 150);
-        } catch (Exception ignored) {
-            // Sound effects are non-essential.
-        }
-    }
+    // Music player will use the approved instrumental asset.
+    private void stopAmbientMusic() { }
 
     private void addSoundSettings(LinearLayout root) {
         addSectionTitle(root, tr("🎵 Sound & Music"));
-
-        TextView description = new TextView(this);
-        description.setText(tr("Fantasy ambient music and subtle game sound effects."));
-        description.setTextColor(secondaryTextColor);
-        description.setTextSize(12);
-        description.setPadding(0, 0, 0, 10);
-        root.addView(description);
-
-        android.widget.Switch musicSwitch = new android.widget.Switch(this);
-        musicSwitch.setText(tr("Background music"));
-        musicSwitch.setTextColor(textColor);
-        musicSwitch.setChecked(getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
-                .getBoolean("sound_music_enabled", false));
-        root.addView(musicSwitch);
-
-        TextView volumeLabel = new TextView(this);
-        volumeLabel.setText(tr("Music volume"));
-        volumeLabel.setTextColor(textColor);
-        volumeLabel.setTextSize(14);
-        volumeLabel.setPadding(0, 12, 0, 4);
-        root.addView(volumeLabel);
-
-        SeekBar volumeBar = new SeekBar(this);
-        volumeBar.setMax(40);
-        volumeBar.setProgress(getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
-                .getInt("sound_music_volume", 16));
-        root.addView(volumeBar);
-
-        android.widget.Switch effectsSwitch = new android.widget.Switch(this);
-        effectsSwitch.setText(tr("Game sound effects"));
-        effectsSwitch.setTextColor(textColor);
-        effectsSwitch.setChecked(getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
-                .getBoolean("sound_effects_enabled", true));
-        root.addView(effectsSwitch);
-
-        Runnable saveSoundSettings = () -> {
-            getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE).edit()
-                    .putBoolean("sound_music_enabled", musicSwitch.isChecked())
-                    .putInt("sound_music_volume", volumeBar.getProgress())
-                    .putBoolean("sound_effects_enabled", effectsSwitch.isChecked())
-                    .apply();
-            ambientVolume = volumeBar.getProgress() / 100f;
-            if (musicSwitch.isChecked()) {
-                if (!ambientMusicRunning) startAmbientMusic();
-            } else {
-                stopAmbientMusic();
-            }
-        };
-
-        musicSwitch.setOnCheckedChangeListener((button, checked) -> saveSoundSettings.run());
-        volumeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                ambientVolume = progress / 100f;
-                if (fromUser) saveSoundSettings.run();
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) {}
-            @Override public void onStopTrackingTouch(SeekBar bar) {}
-        });
-        effectsSwitch.setOnCheckedChangeListener((button, checked) -> saveSoundSettings.run());
+        TextView info = new TextView(this);
+        info.setText(tr("A new instrumental soundtrack is being prepared."));
+        info.setTextColor(secondaryTextColor);
+        info.setTextSize(13);
+        root.addView(info);
     }
 
     // ================= THEME AND LANGUAGE =================
@@ -5953,104 +5812,161 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
     // ================= AI STUDY ASSISTANT =================
 
     private void showStudyAssistant() {
-        Dialog dialog = new Dialog(this);
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(18, 18, 18, 14);
-        root.setBackground(createRoundedBackground(
-                cardColor,
-                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(226, 232, 240),
-                22
-        ));
+        root.setBackgroundColor(backgroundColor);
+        root.setPadding(16, 14, 16, 12);
+        applyDirection(root);
 
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView back = new TextView(this);
+        back.setText("‹");
+        back.setTextSize(32);
+        back.setTextColor(textColor);
+        back.setGravity(Gravity.CENTER);
+        header.addView(back, new LinearLayout.LayoutParams(44, 48));
+        back.setOnClickListener(v -> showDashboard());
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(this);
         title.setText("🤖 " + tr("AI Study Assistant"));
         title.setTextColor(textColor);
-        title.setTextSize(20);
+        title.setTextSize(18);
         title.setTypeface(null, Typeface.BOLD);
-        title.setPadding(0, 0, 0, 10);
-        root.addView(title);
+        heading.addView(title);
+        TextView subtitle = new TextView(this);
+        subtitle.setText(tr("Your personal learning companion"));
+        subtitle.setTextColor(secondaryTextColor);
+        subtitle.setTextSize(11);
+        heading.addView(subtitle);
+        header.addView(heading, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
-        TextView intro = new TextView(this);
-        intro.setText(tr("Ask questions, request explanations, or get help understanding a topic."));
-        intro.setTextColor(secondaryTextColor);
-        intro.setTextSize(13);
-        intro.setPadding(0, 0, 0, 12);
-        root.addView(intro);
+        TextView historyButton = createPrimaryButton(tr("History"));
+        header.addView(historyButton);
+        root.addView(header);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.END);
+        actions.setPadding(0, 8, 0, 8);
+        TextView newChat = createPrimaryButton("＋ " + tr("New chat"));
+        actions.addView(newChat);
+        root.addView(actions);
 
         ScrollView chatScroll = new ScrollView(this);
-        chatScroll.setFillViewport(false);
+        chatScroll.setFillViewport(true);
+        chatScroll.setVerticalScrollBarEnabled(false);
         LinearLayout messages = new LinearLayout(this);
         messages.setOrientation(LinearLayout.VERTICAL);
-        messages.setPadding(2, 4, 2, 8);
+        messages.setPadding(2, 8, 2, 12);
         chatScroll.addView(messages);
         root.addView(chatScroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1
-        ));
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
-        TextView welcome = new TextView(this);
-        welcome.setText(tr("Hello! I can explain lessons, clarify difficult questions, and help you study."));
-        welcome.setTextColor(textColor);
-        welcome.setTextSize(14);
-        welcome.setPadding(14, 12, 14, 12);
-        welcome.setBackground(createRoundedBackground(
-                darkMode ? Color.rgb(51, 65, 85) : Color.rgb(238, 242, 255),
-                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(224, 231, 255),
-                16
-        ));
-        messages.addView(welcome);
+        JSONArray conversation = new JSONArray();
+        SharedPreferences chatPrefs = getSharedPreferences("ExamifyAssistantChats", MODE_PRIVATE);
+        try {
+            String saved = chatPrefs.getString("active_chat", "[]");
+            conversation = new JSONArray(saved);
+        } catch (Exception ignored) {}
+        renderAssistantConversation(messages, conversation);
 
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
         composer.setGravity(Gravity.CENTER_VERTICAL);
-        composer.setPadding(0, 12, 0, 0);
+        composer.setPadding(0, 10, 0, 0);
 
         EditText input = new EditText(this);
         input.setSingleLine(false);
         input.setMinLines(1);
-        input.setMaxLines(3);
+        input.setMaxLines(4);
         input.setTextSize(14);
         input.setTextColor(textColor);
         input.setHintTextColor(secondaryTextColor);
         input.setHint(tr("Type your study question..."));
-        input.setPadding(12, 8, 12, 8);
-        input.setBackground(createRoundedBackground(
-                backgroundColor,
-                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(203, 213, 225),
-                14
-        ));
+        input.setPadding(13, 10, 13, 10);
+        input.setBackground(createRoundedBackground(backgroundColor,
+                darkMode ? Color.rgb(71,85,105) : Color.rgb(203,213,225), 16));
         composer.addView(input, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-
         TextView send = createPrimaryButton(tr("Send"));
         LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         sendParams.setMargins(8, 0, 0, 0);
         composer.addView(send, sendParams);
         root.addView(composer);
 
-        JSONArray conversation = new JSONArray();
+        Runnable persist = () -> chatPrefs.edit()
+                .putString("active_chat", conversation.toString()).apply();
+
+        newChat.setOnClickListener(v -> {
+            if (conversation.length() > 0) {
+                try {
+                    JSONArray archive = new JSONArray(chatPrefs.getString("chat_history", "[]"));
+                    JSONObject item = new JSONObject();
+                    item.put("title", conversation.optJSONObject(0) != null
+                            ? conversation.optJSONObject(0).optString("content", tr("Previous chat"))
+                            : tr("Previous chat"));
+                    item.put("messages", conversation);
+                    item.put("saved_at", System.currentTimeMillis());
+                    archive.put(item);
+                    while (archive.length() > 20) archive.remove(0);
+                    chatPrefs.edit().putString("chat_history", archive.toString()).apply();
+                } catch (Exception ignored) {}
+            }
+            conversation = new JSONArray();
+            chatPrefs.edit().putString("active_chat", "[]").apply();
+            messages.removeAllViews();
+            addAssistantWelcome(messages);
+        });
+
+        historyButton.setOnClickListener(v -> {
+            try {
+                JSONArray archive = new JSONArray(chatPrefs.getString("chat_history", "[]"));
+                if (archive.length() == 0) {
+                    Toast.makeText(this, tr("No saved conversations yet."), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String[] titles = new String[archive.length()];
+                for (int i = archive.length() - 1, j = 0; i >= 0; i--, j++) {
+                    titles[j] = archive.optJSONObject(i) != null
+                            ? archive.optJSONObject(i).optString("title", tr("Previous chat"))
+                            : tr("Previous chat");
+                }
+                new AlertDialog.Builder(this).setTitle(tr("Conversation history"))
+                        .setItems(titles, (d, which) -> {
+                            JSONObject selected = archive.optJSONObject(archive.length() - 1 - which);
+                            if (selected == null) return;
+                            JSONArray restored = selected.optJSONArray("messages");
+                            if (restored == null) return;
+                            conversation = restored;
+                            persist.run();
+                            messages.removeAllViews();
+                            renderAssistantConversation(messages, conversation);
+                            chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+                        }).setNegativeButton(tr("Close"), null).show();
+            } catch (Exception ignored) {}
+        });
+
         send.setOnClickListener(v -> {
             String question = input.getText().toString().trim();
             if (question.isEmpty()) return;
             input.setText("");
-
-            appendAssistantBubble(messages, "🧑  " + question, true);
             JSONObject userTurn = new JSONObject();
             try {
                 userTurn.put("role", "user");
                 userTurn.put("content", question);
                 conversation.put(userTurn);
             } catch (Exception ignored) {}
-
-            TextView pending = appendAssistantBubble(messages,
-                    tr("Thinking..."), false);
+            appendAssistantBubble(messages, "🧑  " + question, true);
+            persist.run();
+            TextView pending = appendAssistantBubble(messages, tr("Thinking..."), false);
             chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
             send.setEnabled(false);
-
             try {
                 JSONObject payload = new JSONObject();
                 payload.put("message", question);
@@ -6059,31 +5975,20 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                     priorHistory.put(conversation.get(i));
                 }
                 payload.put("history", priorHistory);
-
-                RequestBody body = RequestBody.create(
-                        payload.toString(), JSON_MEDIA_TYPE
-                );
-                Request request = new Request.Builder()
-                        .url(STUDY_ASSISTANT_URL)
+                RequestBody body = RequestBody.create(payload.toString(), JSON_MEDIA_TYPE);
+                Request request = new Request.Builder().url(STUDY_ASSISTANT_URL)
                         .addHeader("apikey", SUPABASE_KEY)
                         .addHeader("Authorization", "Bearer " + getAccessToken())
-                        .post(body)
-                        .build();
-
+                        .post(body).build();
                 client.newCall(request).enqueue(new Callback() {
-                    @Override
-                    public void onFailure(Call call, IOException e) {
+                    @Override public void onFailure(Call call, IOException e) {
                         runOnUiThread(() -> {
                             pending.setText(tr("Connection failed. Please try again."));
                             send.setEnabled(true);
                         });
                     }
-
-                    @Override
-                    public void onResponse(Call call, Response response)
-                            throws IOException {
-                        String raw = response.body() != null
-                                ? response.body().string() : "";
+                    @Override public void onResponse(Call call, Response response) throws IOException {
+                        String raw = response.body() != null ? response.body().string() : "";
                         boolean ok = response.isSuccessful();
                         response.close();
                         String answer;
@@ -6104,19 +6009,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                                     assistantTurn.put("role", "assistant");
                                     assistantTurn.put("content", finalAnswer);
                                     conversation.put(assistantTurn);
-                                    while (conversation.length() > 10) {
-                                        JSONArray trimmed = new JSONArray();
-                                        for (int i = conversation.length() - 10;
-                                             i < conversation.length(); i++) {
-                                            trimmed.put(conversation.get(i));
-                                        }
-                                        while (conversation.length() > 0) {
-                                            conversation.remove(0);
-                                        }
-                                        for (int i = 0; i < trimmed.length(); i++) {
-                                            conversation.put(trimmed.get(i));
-                                        }
-                                    }
+                                    while (conversation.length() > 20) conversation.remove(0);
+                                    persist.run();
                                 } catch (Exception ignored) {}
                             }
                             chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
@@ -6129,23 +6023,33 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             }
         });
 
-        dialog.setContentView(root);
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawableResource(android.R.color.transparent);
-            window.setLayout(
-                    (int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
-                    (int) (getResources().getDisplayMetrics().heightPixels * 0.78f)
-            );
+        setContentView(root);
+    }
+
+    private void renderAssistantConversation(LinearLayout messages, JSONArray conversation) {
+        if (conversation == null || conversation.length() == 0) {
+            addAssistantWelcome(messages);
+            return;
         }
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-            dialog.getWindow().setLayout(
-                    (int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
-                    (int) (getResources().getDisplayMetrics().heightPixels * 0.78f)
-            );
+        for (int i = 0; i < conversation.length(); i++) {
+            JSONObject turn = conversation.optJSONObject(i);
+            if (turn == null) continue;
+            boolean fromUser = "user".equals(turn.optString("role"));
+            appendAssistantBubble(messages,
+                    (fromUser ? "🧑  " : "🤖  ") + turn.optString("content", ""), fromUser);
         }
+    }
+
+    private void addAssistantWelcome(LinearLayout messages) {
+        TextView welcome = new TextView(this);
+        welcome.setText(tr("Hello! I can explain lessons, clarify difficult questions, and help you study."));
+        welcome.setTextColor(textColor);
+        welcome.setTextSize(14);
+        welcome.setPadding(15, 14, 15, 14);
+        welcome.setBackground(createRoundedBackground(
+                darkMode ? Color.rgb(51,65,85) : Color.rgb(238,242,255),
+                darkMode ? Color.rgb(71,85,105) : Color.rgb(224,231,255), 16));
+        messages.addView(welcome);
     }
 
     private TextView appendAssistantBubble(
