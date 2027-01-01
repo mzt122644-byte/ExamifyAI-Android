@@ -413,6 +413,8 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
                 return "موسيقى خيالية هادئة ومؤثرات صوتية خفيفة للألعاب.";
             case "Background music": return "موسيقى الخلفية";
             case "Music volume": return "مستوى صوت الموسيقى";
+            case "Play ambient music in the background while using the app.":
+                return "شغّل الموسيقى الهادئة في الخلفية أثناء استخدام التطبيق.";
             case "Game sound effects": return "المؤثرات الصوتية";
             case "Dashboard":
     return "لوحة التحكم";
@@ -989,7 +991,6 @@ protected void onResume() {
 
 @Override
 protected void onPause() {
-    homeScreenReady = false;
     stopAmbientMusic();
     super.onPause();
 }
