@@ -5817,7 +5817,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         back.setTextColor(textColor);
         back.setGravity(Gravity.CENTER);
         header.addView(back, new LinearLayout.LayoutParams(44, 48));
-        back.setOnClickListener(v -> showDashboard());
+        back.setOnClickListener(v -> buildHomeScreen());
 
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
