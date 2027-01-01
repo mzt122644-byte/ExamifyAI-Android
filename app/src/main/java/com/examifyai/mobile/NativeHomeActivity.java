@@ -190,7 +190,9 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
             return;
         }
 
+        int oldLevel = getPlayerLevel();
         int newXP = getTotalXP() + points;
+        int newLevel = Math.min(10, (newXP / 100) + 1);
 
         getSharedPreferences(
                 prefsName, MODE_PRIVATE
@@ -199,6 +201,131 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
                 .apply();
 
         saveXPToSupabase(newXP);
+
+        // Claim each reached rank reward only once for this account.
+        if (newLevel > oldLevel) {
+            SharedPreferences rewardPrefs = getSharedPreferences(
+                    "ExamifyRankRewards_" + currentUserId,
+                    MODE_PRIVATE
+            );
+            int claimedLevel = rewardPrefs.getInt("claimed_level", 1);
+
+            if (newLevel > claimedLevel) {
+                rewardPrefs.edit()
+                        .putInt("claimed_level", newLevel)
+                        .apply();
+
+                runOnUiThread(() -> showRankRewardDialog(newLevel));
+            }
+        }
+    }
+
+    private String getRankRewardName(int level) {
+        switch (level) {
+            case 2: return tr("Bronze Warrior Badge");
+            case 3: return tr("Silver Warrior Badge");
+            case 4: return tr("Gold Warrior Badge");
+            case 5: return tr("Platinum Knight Badge");
+            case 6: return tr("Diamond Knight Badge");
+            case 7: return tr("Master Badge");
+            case 8: return tr("Grandmaster Badge");
+            case 9: return tr("Legendary Hero Badge");
+            case 10: return tr("Mythic Legend Badge");
+            default: return tr("Rookie Badge");
+        }
+    }
+
+    private void showRankRewardDialog(int level) {
+        if (isFinishing() || isDestroyed()) return;
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(28, 26, 28, 24);
+        box.setBackground(createRoundedBackground(
+                cardColor,
+                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(226, 232, 240),
+                24
+        ));
+
+        TextView celebration = new TextView(this);
+        celebration.setText("🏆  ✨  🎁");
+        celebration.setTextSize(34);
+        celebration.setGravity(Gravity.CENTER);
+        box.addView(celebration);
+
+        ImageView badge = new ImageView(this);
+        badge.setImageResource(getRankAvatarResource());
+        badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams badgeParams =
+                new LinearLayout.LayoutParams(132, 132);
+        badgeParams.setMargins(0, 14, 0, 10);
+        box.addView(badge, badgeParams);
+
+        TextView heading = new TextView(this);
+        heading.setText(tr("RANK UNLOCKED!"));
+        heading.setTextColor(COLOR_GOLD);
+        heading.setTextSize(23);
+        heading.setTypeface(null, Typeface.BOLD);
+        heading.setGravity(Gravity.CENTER);
+        box.addView(heading);
+
+        TextView rank = new TextView(this);
+        rank.setText(tr(getRankName()) + "  •  " + tr("LEVEL") + " " + level);
+        rank.setTextColor(textColor);
+        rank.setTextSize(18);
+        rank.setTypeface(null, Typeface.BOLD);
+        rank.setGravity(Gravity.CENTER);
+        rank.setPadding(0, 9, 0, 5);
+        box.addView(rank);
+
+        TextView reward = new TextView(this);
+        reward.setText("🎁  " + tr("Rank Reward") + "\\n" + getRankRewardName(level));
+        reward.setTextColor(textColor);
+        reward.setTextSize(15);
+        reward.setGravity(Gravity.CENTER);
+        reward.setPadding(0, 8, 0, 8);
+        box.addView(reward);
+
+        TextView description = new TextView(this);
+        description.setText(tr("Your new rank badge has been added to your profile."));
+        description.setTextColor(secondaryTextColor);
+        description.setTextSize(13);
+        description.setGravity(Gravity.CENTER);
+        description.setPadding(0, 4, 0, 16);
+        box.addView(description);
+
+        AlertDialog rewardDialog = new AlertDialog.Builder(this)
+                .setView(box)
+                .setPositiveButton(tr("Awesome!"), (dialog, which) -> dialog.dismiss())
+                .create();
+
+        rewardDialog.setOnShowListener(dialog -> {
+            badge.setScaleX(0.45f);
+            badge.setScaleY(0.45f);
+            badge.setAlpha(0f);
+            badge.animate()
+                    .scaleX(1f).scaleY(1f).alpha(1f)
+                    .setDuration(650)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator())
+                    .start();
+
+            heading.setScaleX(0.85f);
+            heading.setScaleY(0.85f);
+            heading.animate()
+                    .scaleX(1f).scaleY(1f)
+                    .setStartDelay(180)
+                    .setDuration(420)
+                    .start();
+
+            rewardDialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setTextColor(COLOR_INDIGO);
+            rewardDialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setTypeface(null, Typeface.BOLD);
+        });
+
+        rewardDialog.show();
+        rewardDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
     }
 
     private String getRankName() {
