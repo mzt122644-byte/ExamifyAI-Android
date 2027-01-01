@@ -5881,7 +5881,11 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             try {
                 JSONObject payload = new JSONObject();
                 payload.put("message", question);
-                payload.put("history", conversation);
+                JSONArray priorHistory = new JSONArray();
+                for (int i = 0; i < conversation.length() - 1; i++) {
+                    priorHistory.put(conversation.get(i));
+                }
+                payload.put("history", priorHistory);
 
                 RequestBody body = RequestBody.create(
                         payload.toString(), JSON_MEDIA_TYPE
