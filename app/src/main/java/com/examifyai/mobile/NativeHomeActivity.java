@@ -333,7 +333,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
         box.addView(rank);
 
         TextView reward = new TextView(this);
-        reward.setText("🎁  " + tr("Rank Reward") + "\\n" + getRankRewardName(level));
+        reward.setText("🎁  " + tr("Rank Reward") + "\n" + getRankRewardName(level));
         reward.setTextColor(textColor);
         reward.setTextSize(15);
         reward.setGravity(Gravity.CENTER);
@@ -1139,11 +1139,7 @@ public void onBackPressed() {
             if (!response.isSuccessful()) {
                 int statusCode = response.code();
                 if (statusCode == 401 || statusCode == 403) {
-                    runOnUiThread(() -> {
-                        if (!isFinishing() && !isDestroyed()) {
-                            logout();
-                        }
-                    });
+                    refreshSession();
                 }
                 return;
             }
@@ -1169,6 +1165,101 @@ if (!currentUserId.isEmpty()) {
         }
     });
     }
+    private void refreshSession() {
+        SharedPreferences sessionPrefs =
+                getSharedPreferences(SESSION_PREFS, MODE_PRIVATE);
+        String refreshToken = sessionPrefs.getString("refresh_token", "");
+
+        if (refreshToken == null || refreshToken.isEmpty()) {
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) logout();
+            });
+            return;
+        }
+
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("refresh_token", refreshToken);
+
+            Request request = new Request.Builder()
+                    .url(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token")
+                    .addHeader("apikey", SUPABASE_KEY)
+                    .addHeader("Content-Type", "application/json")
+                    .post(RequestBody.create(payload.toString(), JSON_MEDIA_TYPE))
+                    .build();
+
+            client.newCall(request).enqueue(new Callback() {
+                @Override
+                public void onFailure(Call call, IOException error) {
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed()) {
+                            Toast.makeText(NativeHomeActivity.this,
+                                    tr("Could not refresh your session. Check your connection."),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+
+                @Override
+                public void onResponse(Call call, Response response) throws IOException {
+                    String raw = response.body() != null ? response.body().string() : "";
+                    boolean success = response.isSuccessful();
+                    response.close();
+
+                    if (!refreshToken.equals(sessionPrefs.getString("refresh_token", ""))) {
+                        return; // The user has logged out or changed accounts.
+                    }
+
+                    if (!success) {
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) logout();
+                        });
+                        return;
+                    }
+
+                    try {
+                        JSONObject result = new JSONObject(raw);
+                        String newAccessToken = result.optString("access_token", "");
+                        String newRefreshToken = result.optString("refresh_token", refreshToken);
+                        JSONObject authUser = result.optJSONObject("user");
+                        String refreshedUserId = authUser == null
+                                ? currentUserId : authUser.optString("id", currentUserId);
+
+                        if (newAccessToken.isEmpty()) {
+                            runOnUiThread(() -> {
+                                if (!isFinishing() && !isDestroyed()) logout();
+                            });
+                            return;
+                        }
+
+                        sessionPrefs.edit()
+                                .putString("access_token", newAccessToken)
+                                .putString("refresh_token", newRefreshToken)
+                                .putString("user_id", refreshedUserId)
+                                .apply();
+
+                        currentUserId = refreshedUserId;
+                        if (!currentUserId.isEmpty()) {
+                            loadXPFromSupabase();
+                        }
+                    } catch (Exception error) {
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) logout();
+                        });
+                    }
+                }
+            });
+        } catch (Exception error) {
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    Toast.makeText(NativeHomeActivity.this,
+                            tr("Could not refresh your session."),
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+    }
+
     private void loadXPFromSupabase() {
 
     String token = getAccessToken();
