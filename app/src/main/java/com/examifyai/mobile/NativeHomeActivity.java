@@ -2075,6 +2075,16 @@ private void renderSelectedPage() {
             )
     );
 
+    // Soft page entrance: subtle upward motion with a quick fade.
+    pageContainer.setAlpha(0f);
+    pageContainer.setTranslationY(sidebarDp(10));
+    pageContainer.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(230)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+            .start();
+
     updateBottomNavigation();
 }
 
@@ -2132,10 +2142,33 @@ private void addNavigationItem(String icon, String title, int page) {
     titleParams.topMargin = sidebarDp(1);
     item.addView(titleView, titleParams);
 
+    if (active) {
+        item.setScaleX(0.92f);
+        item.setScaleY(0.92f);
+        item.setAlpha(0.75f);
+        item.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .setDuration(210)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f))
+                .start();
+    }
+
     item.setOnClickListener(v -> {
-        if (selectedPage == page) return;
-        selectedPage = page;
-        renderSelectedPage();
+        if (selectedPage == page) {
+            v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(75)
+                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(110).start()).start();
+            return;
+        }
+
+        // Small tactile press feedback before switching the selected destination.
+        v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(75)
+                .withEndAction(() -> {
+                    selectedPage = page;
+                    renderSelectedPage();
+                }).start();
     });
 
     LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
