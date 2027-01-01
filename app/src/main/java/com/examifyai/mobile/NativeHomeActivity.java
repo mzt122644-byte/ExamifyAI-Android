@@ -113,6 +113,9 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
     private static final String FUNCTION_URL =
             SUPABASE_URL + "/functions/v1/generate-quiz";
 
+    private static final String STUDY_ASSISTANT_URL =
+            SUPABASE_URL + "/functions/v1/study-assistant";
+
     private static final String AUTH_USER_URL =
             SUPABASE_URL + "/auth/v1/user";
 
@@ -736,6 +739,26 @@ case "Your Learning":
                 return "بطل أسطوري";
             case "Mythic Legend":
                 return "أسطورة خالدة";
+            case "AI Study Assistant":
+                return "المساعد الدراسي الذكي";
+            case "Ask questions, request explanations, or get help understanding a topic.":
+                return "اسأل عن أي موضوع، واطلب شرحاً أو مساعدة في فهم الدروس.";
+            case "Hello! I can explain lessons, clarify difficult questions, and help you study.":
+                return "مرحباً! يمكنني شرح الدروس وتوضيح الأسئلة الصعبة ومساعدتك في المذاكرة.";
+            case "Type your study question...":
+                return "اكتب سؤالك الدراسي...";
+            case "Send":
+                return "إرسال";
+            case "Thinking...":
+                return "جارٍ التفكير...";
+            case "Connection failed. Please try again.":
+                return "فشل الاتصال. حاول مرة أخرى.";
+            case "No response received.":
+                return "لم يتم استلام رد.";
+            case "Unable to read the assistant response.":
+                return "تعذرت قراءة رد المساعد.";
+            case "Unable to send your question.":
+                return "تعذر إرسال سؤالك.";
             case "RANK UNLOCKED!":
                 return "تم فتح رتبة جديدة!";
             case "Rank Reward":
@@ -5754,6 +5777,226 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
     setContentView(scrollView);
     }
+    // ================= AI STUDY ASSISTANT =================
+
+    private void showStudyAssistant() {
+        Dialog dialog = new Dialog(this);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(18, 18, 18, 14);
+        root.setBackground(createRoundedBackground(
+                cardColor,
+                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(226, 232, 240),
+                22
+        ));
+
+        TextView title = new TextView(this);
+        title.setText("🤖 " + tr("AI Study Assistant"));
+        title.setTextColor(textColor);
+        title.setTextSize(20);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setPadding(0, 0, 0, 10);
+        root.addView(title);
+
+        TextView intro = new TextView(this);
+        intro.setText(tr("Ask questions, request explanations, or get help understanding a topic."));
+        intro.setTextColor(secondaryTextColor);
+        intro.setTextSize(13);
+        intro.setPadding(0, 0, 0, 12);
+        root.addView(intro);
+
+        ScrollView chatScroll = new ScrollView(this);
+        chatScroll.setFillViewport(false);
+        LinearLayout messages = new LinearLayout(this);
+        messages.setOrientation(LinearLayout.VERTICAL);
+        messages.setPadding(2, 4, 2, 8);
+        chatScroll.addView(messages);
+        root.addView(chatScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1
+        ));
+
+        TextView welcome = new TextView(this);
+        welcome.setText(tr("Hello! I can explain lessons, clarify difficult questions, and help you study."));
+        welcome.setTextColor(textColor);
+        welcome.setTextSize(14);
+        welcome.setPadding(14, 12, 14, 12);
+        welcome.setBackground(createRoundedBackground(
+                darkMode ? Color.rgb(51, 65, 85) : Color.rgb(238, 242, 255),
+                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(224, 231, 255),
+                16
+        ));
+        messages.addView(welcome);
+
+        LinearLayout composer = new LinearLayout(this);
+        composer.setOrientation(LinearLayout.HORIZONTAL);
+        composer.setGravity(Gravity.CENTER_VERTICAL);
+        composer.setPadding(0, 12, 0, 0);
+
+        EditText input = new EditText(this);
+        input.setSingleLine(false);
+        input.setMinLines(1);
+        input.setMaxLines(3);
+        input.setTextSize(14);
+        input.setTextColor(textColor);
+        input.setHintTextColor(secondaryTextColor);
+        input.setHint(tr("Type your study question..."));
+        input.setPadding(12, 8, 12, 8);
+        input.setBackground(createRoundedBackground(
+                backgroundColor,
+                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(203, 213, 225),
+                14
+        ));
+        composer.addView(input, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView send = createPrimaryButton(tr("Send"));
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        sendParams.setMargins(8, 0, 0, 0);
+        composer.addView(send, sendParams);
+        root.addView(composer);
+
+        JSONArray conversation = new JSONArray();
+        send.setOnClickListener(v -> {
+            String question = input.getText().toString().trim();
+            if (question.isEmpty()) return;
+            input.setText("");
+
+            appendAssistantBubble(messages, "🧑  " + question, true);
+            JSONObject userTurn = new JSONObject();
+            try {
+                userTurn.put("role", "user");
+                userTurn.put("content", question);
+                conversation.put(userTurn);
+            } catch (Exception ignored) {}
+
+            TextView pending = appendAssistantBubble(messages,
+                    tr("Thinking..."), false);
+            chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+            send.setEnabled(false);
+
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("message", question);
+                payload.put("history", conversation);
+
+                RequestBody body = RequestBody.create(
+                        payload.toString(), JSON_MEDIA_TYPE
+                );
+                Request request = new Request.Builder()
+                        .url(STUDY_ASSISTANT_URL)
+                        .addHeader("apikey", SUPABASE_KEY)
+                        .addHeader("Authorization", "Bearer " + getAccessToken())
+                        .post(body)
+                        .build();
+
+                client.newCall(request).enqueue(new Callback() {
+                    @Override
+                    public void onFailure(Call call, IOException e) {
+                        runOnUiThread(() -> {
+                            pending.setText(tr("Connection failed. Please try again."));
+                            send.setEnabled(true);
+                        });
+                    }
+
+                    @Override
+                    public void onResponse(Call call, Response response)
+                            throws IOException {
+                        String raw = response.body() != null
+                                ? response.body().string() : "";
+                        boolean ok = response.isSuccessful();
+                        response.close();
+                        String answer;
+                        try {
+                            JSONObject result = new JSONObject(raw);
+                            answer = result.optString("reply",
+                                    result.optString("error", tr("No response received.")));
+                        } catch (Exception e) {
+                            answer = tr("Unable to read the assistant response.");
+                        }
+                        final String finalAnswer = answer;
+                        runOnUiThread(() -> {
+                            pending.setText(finalAnswer);
+                            send.setEnabled(true);
+                            if (ok) {
+                                try {
+                                    JSONObject assistantTurn = new JSONObject();
+                                    assistantTurn.put("role", "assistant");
+                                    assistantTurn.put("content", finalAnswer);
+                                    conversation.put(assistantTurn);
+                                    while (conversation.length() > 10) {
+                                        JSONArray trimmed = new JSONArray();
+                                        for (int i = conversation.length() - 10;
+                                             i < conversation.length(); i++) {
+                                            trimmed.put(conversation.get(i));
+                                        }
+                                        while (conversation.length() > 0) {
+                                            conversation.remove(0);
+                                        }
+                                        for (int i = 0; i < trimmed.length(); i++) {
+                                            conversation.put(trimmed.get(i));
+                                        }
+                                    }
+                                } catch (Exception ignored) {}
+                            }
+                            chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+                        });
+                    }
+                });
+            } catch (Exception e) {
+                pending.setText(tr("Unable to send your question."));
+                send.setEnabled(true);
+            }
+        });
+
+        dialog.setContentView(root);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setLayout(
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.78f)
+            );
+        }
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout(
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.78f)
+            );
+        }
+    }
+
+    private TextView appendAssistantBubble(
+            LinearLayout messages, String content, boolean fromUser
+    ) {
+        TextView bubble = new TextView(this);
+        bubble.setText(content);
+        bubble.setTextSize(14);
+        bubble.setTextColor(textColor);
+        bubble.setPadding(13, 11, 13, 11);
+        bubble.setBackground(createRoundedBackground(
+                fromUser
+                        ? (darkMode ? Color.rgb(55, 48, 163) : Color.rgb(224, 231, 255))
+                        : (darkMode ? Color.rgb(51, 65, 85) : Color.rgb(248, 250, 252)),
+                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(226, 232, 240),
+                15
+        ));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                fromUser ? (int) (getResources().getDisplayMetrics().widthPixels * 0.68f)
+                        : LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        params.setMargins(0, 5, 0, 7);
+        if (fromUser) params.gravity = Gravity.END;
+        messages.addView(bubble, params);
+        return bubble;
+    }
+
     // ================= SIDEBAR =================
 
     private void showSidebar() {
@@ -5828,6 +6071,16 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
     selectedPage = 0;
     buildHomeScreen();
        }
+        );
+
+        addSidebarItem(
+                sidebar,
+                "🤖",
+                tr("AI Study Assistant"),
+                () -> {
+                    dialog.dismiss();
+                    showStudyAssistant();
+                }
         );
 
         addSidebarItem(
