@@ -6164,63 +6164,110 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             TextView pending = appendAssistantBubble(messages, tr("Thinking..."), false);
             chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
             send.setEnabled(false);
-            try {
-                JSONObject payload = new JSONObject();
-                payload.put("message", question);
-                JSONArray priorHistory = new JSONArray();
-                for (int i = 0; i < conversation[0].length() - 1; i++) {
-                    priorHistory.put(conversation[0].get(i));
-                }
-                payload.put("history", priorHistory);
-                RequestBody body = RequestBody.create(payload.toString(), JSON_MEDIA_TYPE);
-                Request request = new Request.Builder().url(STUDY_ASSISTANT_URL)
-                        .addHeader("apikey", SUPABASE_KEY)
-                        .addHeader("Authorization", "Bearer " + getAccessToken())
-                        .post(body).build();
-                client.newCall(request).enqueue(new Callback() {
-                    @Override public void onFailure(Call call, IOException e) {
-                        runOnUiThread(() -> {
-                            pending.setText(tr("Connection failed. Please try again."));
-                            send.setEnabled(true);
-                        });
-                    }
-                    @Override public void onResponse(Call call, Response response) throws IOException {
-                        String raw = response.body() != null ? response.body().string() : "";
-                        boolean ok = response.isSuccessful();
-                        response.close();
-                        String answer;
-                        try {
-                            JSONObject result = new JSONObject(raw);
-                            answer = result.optString("reply",
-                                    result.optString("error", tr("No response received.")));
-                        } catch (Exception e) {
-                            answer = tr("Unable to read the assistant response.");
-                        }
-                        final String finalAnswer = answer;
-                        runOnUiThread(() -> {
-                            pending.setText(finalAnswer);
-                            send.setEnabled(true);
-                            if (ok) {
-                                try {
-                                    JSONObject assistantTurn = new JSONObject();
-                                    assistantTurn.put("role", "assistant");
-                                    assistantTurn.put("content", finalAnswer);
-                                    conversation[0].put(assistantTurn);
-                                    while (conversation[0].length() > 20) conversation[0].remove(0);
-                                    persist.run();
-                                } catch (Exception ignored) {}
-                            }
-                            chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
-                        });
-                    }
-                });
-            } catch (Exception e) {
-                pending.setText(tr("Unable to send your question."));
-                send.setEnabled(true);
-            }
+            requestAssistantReply(question, conversation[0], pending, send, chatScroll);
         });
 
         setContentView(root);
+    }
+
+    private void requestAssistantReply(
+            String question,
+            JSONArray conversation,
+            TextView pending,
+            TextView send,
+            ScrollView chatScroll
+    ) {
+        String token = getAccessToken();
+        if (token == null || token.trim().isEmpty()) {
+            pending.setText(tr("Your session has expired. Please sign in again."));
+            pending.setOnClickListener(null);
+            send.setEnabled(true);
+            return;
+        }
+
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("message", question);
+            JSONArray priorHistory = new JSONArray();
+            for (int i = 0; i < conversation.length() - 1; i++) {
+                priorHistory.put(conversation.get(i));
+            }
+            payload.put("history", priorHistory);
+
+            RequestBody body = RequestBody.create(payload.toString(), JSON_MEDIA_TYPE);
+            Request request = new Request.Builder()
+                    .url(STUDY_ASSISTANT_URL)
+                    .addHeader("apikey", SUPABASE_KEY)
+                    .addHeader("Authorization", "Bearer " + token)
+                    .post(body)
+                    .build();
+
+            send.setEnabled(false);
+            pending.setText(tr("Thinking..."));
+            pending.setOnClickListener(null);
+
+            client.newCall(request).enqueue(new Callback() {
+                @Override
+                public void onFailure(Call call, IOException error) {
+                    runOnUiThread(() -> {
+                        pending.setText(tr("Connection failed. Tap here to retry."));
+                        pending.setOnClickListener(v ->
+                                requestAssistantReply(question, conversation, pending, send, chatScroll));
+                        send.setEnabled(true);
+                        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+                    });
+                }
+
+                @Override
+                public void onResponse(Call call, Response response) throws IOException {
+                    int statusCode = response.code();
+                    String raw = response.body() != null ? response.body().string() : "";
+                    boolean ok = response.isSuccessful();
+                    response.close();
+
+                    String answer;
+                    try {
+                        JSONObject result = new JSONObject(raw);
+                        answer = ok
+                                ? result.optString("reply", tr("No response received."))
+                                : result.optString("error", tr("The assistant is temporarily unavailable."));
+                    } catch (Exception error) {
+                        answer = ok
+                                ? tr("Unable to read the assistant response.")
+                                : tr("The assistant is temporarily unavailable.");
+                    }
+
+                    final String finalAnswer = answer;
+                    final boolean canRetry = !ok && (statusCode == 408 || statusCode == 429 || statusCode >= 500);
+                    runOnUiThread(() -> {
+                        pending.setText(canRetry
+                                ? finalAnswer + "\n\n" + tr("Tap here to retry.")
+                                : finalAnswer);
+                        pending.setOnClickListener(canRetry ? v ->
+                                requestAssistantReply(question, conversation, pending, send, chatScroll) : null);
+                        send.setEnabled(true);
+
+                        if (ok) {
+                            try {
+                                JSONObject assistantTurn = new JSONObject();
+                                assistantTurn.put("role", "assistant");
+                                assistantTurn.put("content", finalAnswer);
+                                conversation.put(assistantTurn);
+                                while (conversation.length() > 20) conversation.remove(0);
+                                getSharedPreferences("ExamifyAssistantChats", MODE_PRIVATE)
+                                        .edit().putString("active_chat", conversation.toString()).apply();
+                            } catch (Exception ignored) {}
+                        }
+                        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+                    });
+                }
+            });
+        } catch (Exception error) {
+            pending.setText(tr("Unable to send your question. Tap here to retry."));
+            pending.setOnClickListener(v ->
+                    requestAssistantReply(question, conversation, pending, send, chatScroll));
+            send.setEnabled(true);
+        }
     }
 
     private void renderAssistantConversation(LinearLayout messages, JSONArray conversation) {
