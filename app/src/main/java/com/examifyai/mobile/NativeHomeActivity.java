@@ -6342,235 +6342,223 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
     // ================= SIDEBAR =================
 
     private void showSidebar() {
+        final Dialog dialog = new Dialog(this);
 
-        Dialog dialog = new Dialog(this);
+        final int navy = Color.rgb(15, 23, 42);
+        final int navySoft = Color.rgb(30, 41, 59);
+        final int indigo = Color.rgb(79, 70, 229);
+        final int muted = darkMode ? Color.rgb(148, 163, 184) : Color.rgb(100, 116, 139);
+        final int surface = darkMode ? Color.rgb(30, 41, 59) : Color.WHITE;
+        final int border = darkMode ? Color.rgb(51, 65, 85) : Color.rgb(226, 232, 240);
 
-        LinearLayout sidebar = new LinearLayout(this);
-        sidebar.setOrientation(LinearLayout.VERTICAL);
-        sidebar.setPadding(22, 25, 22, 25);
-        sidebar.setBackgroundColor(cardColor);
-        applyDirection(sidebar);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(sidebarDp(18), sidebarDp(18), sidebarDp(18), sidebarDp(14));
+        panel.setBackgroundColor(darkMode ? Color.rgb(15, 23, 42) : Color.rgb(248, 250, 252));
+        applyDirection(panel);
 
-        // HEADER
+        // Brand header
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setPadding(sidebarDp(18), sidebarDp(20), sidebarDp(18), sidebarDp(18));
+        brand.setBackground(createRoundedBackground(navy, navy, 22));
 
-        TextView logo = new TextView(this);
-        logo.setText("⚔️ EXAMIFY AI");
-        logo.setTextSize(23);
-        logo.setTextColor(textColor);
-        logo.setTypeface(null, Typeface.BOLD);
-        logo.setPadding(0, 10, 0, 25);
+        LinearLayout brandTop = new LinearLayout(this);
+        brandTop.setGravity(Gravity.CENTER_VERTICAL);
+        applyDirection(brandTop);
 
-        sidebar.addView(logo);
+        TextView brandMark = new TextView(this);
+        brandMark.setText("⚔");
+        brandMark.setTextSize(27);
+        brandMark.setGravity(Gravity.CENTER);
+        brandMark.setTextColor(Color.WHITE);
+        brandMark.setBackground(createRoundedBackground(indigo, indigo, 14));
+        brandTop.addView(brandMark, new LinearLayout.LayoutParams(sidebarDp(48), sidebarDp(48)));
 
-        // PLAYER SUMMARY CARD
+        LinearLayout brandWords = new LinearLayout(this);
+        brandWords.setOrientation(LinearLayout.VERTICAL);
+        brandWords.setPadding(sidebarDp(12), 0, 0, 0);
+
+        TextView brandName = new TextView(this);
+        brandName.setText("EXAMIFY AI");
+        brandName.setTextColor(Color.WHITE);
+        brandName.setTextSize(19);
+        brandName.setTypeface(null, Typeface.BOLD);
+        brandWords.addView(brandName);
+
+        TextView brandCaption = new TextView(this);
+        brandCaption.setText(arabicMode ? "أكاديمية التحدّي والتعلّم" : "THE LEARNING ADVENTURE");
+        brandCaption.setTextColor(Color.rgb(165, 180, 252));
+        brandCaption.setTextSize(10);
+        brandCaption.setPadding(0, sidebarDp(3), 0, 0);
+        brandWords.addView(brandCaption);
+        brandTop.addView(brandWords, new LinearLayout.LayoutParams(0, -2, 1));
+        brand.addView(brandTop);
+
+        TextView slogan = new TextView(this);
+        slogan.setText(arabicMode ? "تعلّم. تحدَّ نفسك. ارتقِ بمستواك." : "LEARN. CHALLENGE. LEVEL UP.");
+        slogan.setTextColor(Color.rgb(203, 213, 225));
+        slogan.setTextSize(10);
+        slogan.setPadding(0, sidebarDp(14), 0, 0);
+        brand.addView(slogan);
+        panel.addView(brand);
+
+        // Player profile and XP progress
         LinearLayout playerCard = new LinearLayout(this);
-        playerCard.setOrientation(LinearLayout.HORIZONTAL);
-        playerCard.setGravity(Gravity.CENTER_VERTICAL);
-        playerCard.setPadding(12, 14, 12, 14);
-        playerCard.setBackground(createRoundedBackground(
-                darkMode ? Color.rgb(30, 41, 59) : Color.rgb(241, 245, 249),
-                darkMode ? Color.rgb(71, 85, 105) : Color.rgb(226, 232, 240),
-                18
-        ));
+        playerCard.setOrientation(LinearLayout.VERTICAL);
+        playerCard.setPadding(sidebarDp(14), sidebarDp(14), sidebarDp(14), sidebarDp(13));
+        playerCard.setBackground(createRoundedBackground(surface, border, 19));
+        LinearLayout.LayoutParams playerParams = new LinearLayout.LayoutParams(-1, -2);
+        playerParams.topMargin = sidebarDp(15);
+        panel.addView(playerCard, playerParams);
 
-        ImageView playerAvatar = new ImageView(this);
-        playerAvatar.setImageResource(getRankAvatarResource());
-        playerAvatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        playerAvatar.setLayoutParams(new LinearLayout.LayoutParams(62, 62));
-        playerCard.addView(playerAvatar);
+        LinearLayout playerTop = new LinearLayout(this);
+        playerTop.setGravity(Gravity.CENTER_VERTICAL);
+        applyDirection(playerTop);
+
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(getRankAvatarResource());
+        avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        playerTop.addView(avatar, new LinearLayout.LayoutParams(sidebarDp(58), sidebarDp(58)));
 
         LinearLayout playerInfo = new LinearLayout(this);
         playerInfo.setOrientation(LinearLayout.VERTICAL);
-        playerInfo.setPadding(12, 0, 0, 0);
+        playerInfo.setPadding(sidebarDp(12), 0, 0, 0);
 
-        TextView playerRank = new TextView(this);
-        playerRank.setText(tr(getRankName()));
-        playerRank.setTextColor(textColor);
-        playerRank.setTextSize(15);
-        playerRank.setTypeface(null, Typeface.BOLD);
-        playerInfo.addView(playerRank);
+        TextView rank = new TextView(this);
+        rank.setText(tr(getRankName()));
+        rank.setTextColor(textColor);
+        rank.setTextSize(15);
+        rank.setTypeface(null, Typeface.BOLD);
+        playerInfo.addView(rank);
 
-        TextView playerLevel = new TextView(this);
-        playerLevel.setText(tr("LEVEL") + " " + getPlayerLevel()
-                + "  •  " + getTotalXP() + " XP");
-        playerLevel.setTextColor(COLOR_GOLD);
-        playerLevel.setTextSize(12);
-        playerLevel.setPadding(0, 4, 0, 0);
-        playerInfo.addView(playerLevel);
+        TextView level = new TextView(this);
+        level.setText(tr("LEVEL") + " " + getPlayerLevel());
+        level.setTextColor(muted);
+        level.setTextSize(11);
+        level.setPadding(0, sidebarDp(3), 0, 0);
+        playerInfo.addView(level);
+        playerTop.addView(playerInfo, new LinearLayout.LayoutParams(0, -2, 1));
 
-        playerCard.addView(playerInfo, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        sidebar.addView(playerCard);
+        TextView xpValue = new TextView(this);
+        xpValue.setText(getTotalXP() + " XP");
+        xpValue.setTextColor(COLOR_GOLD);
+        xpValue.setTextSize(12);
+        xpValue.setTypeface(null, Typeface.BOLD);
+        playerTop.addView(xpValue);
+        playerCard.addView(playerTop);
 
-        addSidebarSectionLabel(sidebar, tr("Navigation"));
+        ProgressBar xpProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        xpProgress.setMax(100);
+        xpProgress.setProgress(Math.max(0, Math.min(100, getTotalXP() % 100)));
+        xpProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(indigo));
+        xpProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                darkMode ? Color.rgb(51, 65, 85) : Color.rgb(226, 232, 240)));
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(-1, sidebarDp(6));
+        progressParams.topMargin = sidebarDp(13);
+        playerCard.addView(xpProgress, progressParams);
 
-        addSidebarItem(
-                sidebar,
-                "🏠",
-                tr("Home"),
-       () -> {
-    dialog.dismiss();
-    selectedPage = 0;
-    buildHomeScreen();
-       }
-        );
+        TextView xpHint = new TextView(this);
+        xpHint.setText(arabicMode ? "تقدّمك نحو الرتبة التالية" : "PROGRESS TO NEXT RANK");
+        xpHint.setTextColor(muted);
+        xpHint.setTextSize(9);
+        xpHint.setPadding(0, sidebarDp(6), 0, 0);
+        playerCard.addView(xpHint);
 
-        addSidebarItem(
-                sidebar,
-                "🤖",
-                tr("AI Study Assistant"),
-                () -> {
-                    dialog.dismiss();
-                    showStudyAssistant();
-                }
-        );
+        addSidebarSectionLabel(panel, tr("Navigation"));
+        addSidebarItem(panel, "⌂", tr("Home"), () -> {
+            dialog.dismiss();
+            selectedPage = 0;
+            buildHomeScreen();
+        });
+        addSidebarItem(panel, "✦", tr("AI Study Assistant"), () -> {
+            dialog.dismiss();
+            showStudyAssistant();
+        });
+        addSidebarItem(panel, "◉", tr("Profile"), () -> {
+            dialog.dismiss();
+            showProfile();
+        });
+        addSidebarItem(panel, "▥", tr("My Results"), () -> {
+            dialog.dismiss();
+            showResults();
+        });
+        addSidebarItem(panel, "◷", tr("Quiz History"), () -> {
+            dialog.dismiss();
+            showHistory();
+        });
 
-        addSidebarItem(
-                sidebar,
-                "👤",
-                tr("Profile"),
-                () -> {
-                    dialog.dismiss();
-                    showProfile();
-                }
-        );
-
-        addSidebarItem(
-                sidebar,
-                "📈",
-                tr("My Results"),
-                () -> {
-                    dialog.dismiss();
-                    showResults();
-                }
-        );
-
-        addSidebarItem(
-                sidebar,
-                "📜",
-                tr("Quiz History"),
-                () -> {
-                    dialog.dismiss();
-                    showHistory();
-                }
-        );
-
-        addSidebarSectionLabel(sidebar, tr("Preferences"));
-
-        addSidebarItem(
-                sidebar,
-                "⚙️",
-                tr("Settings"),
-                () -> {
-                    dialog.dismiss();
-                    showAppSettings();
-                }
-        );
-
-        addSidebarItem(
-                sidebar,
-                "🌙",
-                darkMode
-                        ? tr("Light Mode")
-                        : tr("Dark Mode"),
-                () -> {
+        addSidebarSectionLabel(panel, tr("Preferences"));
+        addSidebarItem(panel, "⚙", tr("Settings"), () -> {
+            dialog.dismiss();
+            showAppSettings();
+        });
+        addSidebarItem(panel, darkMode ? "☼" : "☾",
+                darkMode ? tr("Light Mode") : tr("Dark Mode"), () -> {
                     dialog.dismiss();
                     toggleTheme();
-                }
-        );
+                });
+        addSidebarItem(panel, "文", tr("Language"), () -> {
+            dialog.dismiss();
+            toggleLanguage();
+        });
 
-        addSidebarItem(
-                sidebar,
-                "🌐",
-                tr("Language"),
-                () -> {
-                    dialog.dismiss();
-                    toggleLanguage();
-                }
-        );
+        // Keep logout visually separate from navigation.
+        View divider = new View(this);
+        divider.setBackgroundColor(border);
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, sidebarDp(1));
+        dividerParams.topMargin = sidebarDp(12);
+        dividerParams.bottomMargin = sidebarDp(12);
+        panel.addView(divider, dividerParams);
 
-        addSidebarItem(
-                sidebar,
-                "🚪",
-                arabicMode ? "تسجيل الخروج" : "Logout",
-                () -> {
-                    dialog.dismiss();
-                    confirmLogout();
-                }
-        );
+        addSidebarItem(panel, "↪", arabicMode ? "تسجيل الخروج" : "Logout", () -> {
+            dialog.dismiss();
+            confirmLogout();
+        });
 
         TextView footer = new TextView(this);
-
-        footer.setText(
-                "LEARN. CHALLENGE. LEVEL UP."
-        );
-
-        footer.setTextColor(secondaryTextColor);
-        footer.setTextSize(10);
+        footer.setText("EXAMIFY AI  •  LEARN & LEVEL UP");
+        footer.setTextColor(muted);
+        footer.setTextSize(9);
         footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, 30, 0, 10);
-
-        sidebar.addView(
-                footer,
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-        );
+        footer.setPadding(0, sidebarDp(18), 0, sidebarDp(5));
+        panel.addView(footer);
 
         ScrollView scroll = new ScrollView(this);
-        scroll.addView(sidebar);
-
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.addView(panel);
         dialog.setContentView(scroll);
-
-        Window window = dialog.getWindow();
-
-        if (window != null) {
-
-            window.setBackgroundDrawableResource(
-                    android.R.color.transparent
-            );
-
-            window.setLayout(
-                    (int) (getResources()
-                            .getDisplayMetrics().widthPixels * 0.85),
-                    WindowManager.LayoutParams.MATCH_PARENT
-            );
-
-            window.setGravity(
-                    arabicMode
-                            ? Gravity.RIGHT
-                            : Gravity.LEFT
-            );
-        }
+        dialog.setCancelable(true);
 
         dialog.show();
-
+        Window window = dialog.getWindow();
         if (window != null) {
-
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(0.48f);
             window.setLayout(
-                    (int) (getResources()
-                            .getDisplayMetrics().widthPixels * 0.85),
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.88f),
                     WindowManager.LayoutParams.MATCH_PARENT
             );
+            window.setGravity(arabicMode ? Gravity.RIGHT : Gravity.LEFT);
         }
     }
 
-    private void addSidebarSectionLabel(
-            LinearLayout sidebar,
-            String title
-    ) {
+    private int sidebarDp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void addSidebarSectionLabel(LinearLayout sidebar, String title) {
         TextView label = new TextView(this);
         label.setText(title.toUpperCase(Locale.ROOT));
         label.setTextColor(secondaryTextColor);
-        label.setTextSize(11);
+        label.setTextSize(10);
         label.setTypeface(null, Typeface.BOLD);
-        label.setLetterSpacing(0.08f);
-        label.setPadding(5, 22, 5, 10);
+        label.setLetterSpacing(0.1f);
+        label.setPadding(sidebarDp(5), sidebarDp(20), sidebarDp(5), sidebarDp(9));
         sidebar.addView(label);
     }
-
-    // ================= SIDEBAR ITEM =================
 
     private void addSidebarItem(
             LinearLayout sidebar,
@@ -6578,51 +6566,51 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             String title,
             Runnable action
     ) {
+        boolean isLogout = title.equals("Logout") || title.equals("تسجيل الخروج");
+        int accent = isLogout ? Color.rgb(220, 68, 68) : Color.rgb(79, 70, 229);
+        int rowSurface = darkMode ? Color.rgb(30, 41, 59) : Color.WHITE;
+        int rowBorder = darkMode ? Color.rgb(51, 65, 85) : Color.rgb(226, 232, 240);
 
-        LinearLayout item = new LinearLayout(this);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(sidebarDp(12), sidebarDp(10), sidebarDp(12), sidebarDp(10));
+        applyDirection(row);
+        row.setBackground(createRoundedBackground(rowSurface, rowBorder, 15));
+        row.setClickable(true);
+        row.setFocusable(true);
 
-        item.setOrientation(LinearLayout.HORIZONTAL);
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setPadding(15, 16, 15, 16);
-        applyDirection(item);
+        TextView iconBox = new TextView(this);
+        iconBox.setText(icon);
+        iconBox.setTextSize(19);
+        iconBox.setTextColor(isLogout ? accent : (darkMode ? Color.rgb(199, 210, 254) : accent));
+        iconBox.setGravity(Gravity.CENTER);
+        iconBox.setBackground(createRoundedBackground(
+                darkMode ? Color.rgb(49, 46, 129) : Color.rgb(238, 242, 255),
+                darkMode ? Color.rgb(67, 56, 202) : Color.rgb(224, 231, 255), 11));
+        row.addView(iconBox, new LinearLayout.LayoutParams(sidebarDp(40), sidebarDp(40)));
 
-        item.setBackground(
-                createRoundedBackground(
-                        cardColor,
-                        darkMode
-                                ? Color.rgb(71, 85, 105)
-                                : Color.rgb(226, 232, 240),
-                        14
-                )
-        );
+        TextView label = new TextView(this);
+        label.setText(title);
+        label.setTextColor(isLogout ? accent : textColor);
+        label.setTextSize(14);
+        label.setTypeface(null, Typeface.BOLD);
+        label.setGravity(Gravity.CENTER_VERTICAL);
+        label.setPadding(sidebarDp(13), 0, sidebarDp(5), 0);
+        applyDirection(label);
+        row.addView(label, new LinearLayout.LayoutParams(0, -1, 1));
 
-        TextView iconView = new TextView(this);
-        iconView.setText(icon);
-        iconView.setTextSize(21);
+        TextView arrow = new TextView(this);
+        arrow.setText(arabicMode ? "‹" : "›");
+        arrow.setTextColor(secondaryTextColor);
+        arrow.setTextSize(22);
+        arrow.setGravity(Gravity.CENTER);
+        row.addView(arrow, new LinearLayout.LayoutParams(sidebarDp(20), -1));
 
-        item.addView(iconView);
-
-        TextView titleView = new TextView(this);
-        titleView.setText(title);
-        titleView.setTextColor(textColor);
-        titleView.setTextSize(15);
-        titleView.setPadding(15, 0, 0, 0);
-
-        applyDirection(titleView);
-
-        item.addView(titleView);
-
-        item.setOnClickListener(v -> action.run());
-
-        LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-
-        params.setMargins(0, 0, 0, 10);
-
-        sidebar.addView(item, params);
+        row.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+        rowParams.bottomMargin = sidebarDp(7);
+        sidebar.addView(row, rowParams);
     }
 
     // ================= PROFILE =================
