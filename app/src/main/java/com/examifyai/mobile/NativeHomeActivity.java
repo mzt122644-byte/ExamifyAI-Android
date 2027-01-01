@@ -736,6 +736,32 @@ case "Your Learning":
                 return "بطل أسطوري";
             case "Mythic Legend":
                 return "أسطورة خالدة";
+            case "RANK UNLOCKED!":
+                return "تم فتح رتبة جديدة!";
+            case "Rank Reward":
+                return "مكافأة الرتبة";
+            case "Your new rank badge has been added to your profile.":
+                return "تمت إضافة شارة رتبتك الجديدة إلى ملفك الشخصي.";
+            case "Awesome!":
+                return "رائع!";
+            case "Bronze Warrior Badge":
+                return "شارة المحارب البرونزي";
+            case "Silver Warrior Badge":
+                return "شارة المحارب الفضي";
+            case "Gold Warrior Badge":
+                return "شارة المحارب الذهبي";
+            case "Platinum Knight Badge":
+                return "شارة الفارس البلاتيني";
+            case "Diamond Knight Badge":
+                return "شارة الفارس الألماسي";
+            case "Master Badge":
+                return "شارة الخبير";
+            case "Grandmaster Badge":
+                return "شارة الخبير الأسطوري";
+            case "Legendary Hero Badge":
+                return "شارة البطل الأسطوري";
+            case "Mythic Legend Badge":
+                return "شارة الأسطورة الخالدة";
             case "LEVEL":
                 return "المستوى";
             case "Rank Progress":
