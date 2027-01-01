@@ -6077,7 +6077,20 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
     }
     // ================= AI STUDY ASSISTANT =================
 
+    private String getAssistantChatPreferencesName() {
+        if (currentUserId == null || currentUserId.isEmpty()) {
+            return null;
+        }
+        return "ExamifyAssistantChats_" + currentUserId;
+    }
+
     private void showStudyAssistant() {
+        String assistantPrefsName = getAssistantChatPreferencesName();
+        if (assistantPrefsName == null) {
+            Toast.makeText(this, tr("Please sign in first."), Toast.LENGTH_LONG).show();
+            return;
+        }
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(backgroundColor);
@@ -6134,7 +6147,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
         final JSONArray[] conversation = new JSONArray[]{new JSONArray()};
-        SharedPreferences chatPrefs = getSharedPreferences("ExamifyAssistantChats", MODE_PRIVATE);
+        SharedPreferences chatPrefs = getSharedPreferences(assistantPrefsName, MODE_PRIVATE);
         try {
             String saved = chatPrefs.getString("active_chat", "[]");
             conversation[0] = new JSONArray(saved);
@@ -6323,8 +6336,11 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                                 assistantTurn.put("content", finalAnswer);
                                 conversation.put(assistantTurn);
                                 while (conversation.length() > 20) conversation.remove(0);
-                                getSharedPreferences("ExamifyAssistantChats", MODE_PRIVATE)
-                                        .edit().putString("active_chat", conversation.toString()).apply();
+                                String assistantPrefsName = getAssistantChatPreferencesName();
+                                if (assistantPrefsName != null) {
+                                    getSharedPreferences(assistantPrefsName, MODE_PRIVATE)
+                                            .edit().putString("active_chat", conversation.toString()).apply();
+                                }
                             } catch (Exception ignored) {}
                         }
                         chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
