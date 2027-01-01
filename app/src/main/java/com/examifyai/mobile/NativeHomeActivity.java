@@ -917,25 +917,27 @@ case "Your Learning":
             case "Preferences":
                 return "التفضيلات";
             case "Rookie":
-                return "مبتدئ";
-            case "Bronze Warrior":
-                return "محارب برونزي";
-            case "Silver Warrior":
-                return "محارب فضي";
-            case "Gold Warrior":
-                return "محارب ذهبي";
-            case "Platinum Knight":
-                return "فارس بلاتيني";
-            case "Diamond Knight":
-                return "فارس ألماسي";
+                return "المبتدئ";
+            case "Apprentice":
+                return "المتدرّب";
+            case "Scholar":
+                return "العالِم";
+            case "Expert":
+                return "الخبير";
             case "Master":
-                return "خبير";
-            case "Grandmaster":
-                return "خبير أسطوري";
-            case "Legendary Hero":
-                return "بطل أسطوري";
+                return "الماستر";
+            case "Grand Master":
+                return "المعلّم الأكبر";
+            case "Legend":
+                return "الأسطورة";
+            case "Mythic":
+                return "الميثيك";
+            case "Mythic Champion":
+                return "البطل الميثيكي";
             case "Mythic Legend":
-                return "أسطورة خالدة";
+                return "الأسطورة الميثيكية";
+            case "Player Avatar":
+                return "أفتار اللاعب";
             case "AI Study Assistant":
                 return "المساعد الدراسي الذكي";
             case "Ask questions, request explanations, or get help understanding a topic.":
@@ -960,28 +962,30 @@ case "Your Learning":
                 return "تم فتح رتبة جديدة!";
             case "Rank Reward":
                 return "مكافأة الرتبة";
-            case "Your new rank badge has been added to your profile.":
-                return "تمت إضافة شارة رتبتك الجديدة إلى ملفك الشخصي.";
+            case "Your new player avatar is now active across your profile and dashboard.":
+                return "أصبح أفتارك الجديد مفعّلاً في الملف الشخصي ولوحة التحكم.";
             case "Awesome!":
                 return "رائع!";
-            case "Bronze Warrior Badge":
-                return "شارة المحارب البرونزي";
-            case "Silver Warrior Badge":
-                return "شارة المحارب الفضي";
-            case "Gold Warrior Badge":
-                return "شارة المحارب الذهبي";
-            case "Platinum Knight Badge":
-                return "شارة الفارس البلاتيني";
-            case "Diamond Knight Badge":
-                return "شارة الفارس الألماسي";
-            case "Master Badge":
-                return "شارة الخبير";
-            case "Grandmaster Badge":
-                return "شارة الخبير الأسطوري";
-            case "Legendary Hero Badge":
-                return "شارة البطل الأسطوري";
-            case "Mythic Legend Badge":
-                return "شارة الأسطورة الخالدة";
+            case "Apprentice Avatar":
+                return "أفتار المتدرّب";
+            case "Scholar Avatar":
+                return "أفتار العالِم";
+            case "Expert Avatar":
+                return "أفتار الخبير";
+            case "Master Avatar":
+                return "أفتار الماستر";
+            case "Grand Master Avatar":
+                return "أفتار المعلّم الأكبر";
+            case "Legend Avatar":
+                return "أفتار الأسطورة";
+            case "Mythic Avatar":
+                return "أفتار الميثيك";
+            case "Mythic Champion Avatar":
+                return "أفتار البطل الميثيكي";
+            case "Mythic Legend Avatar":
+                return "أفتار الأسطورة الميثيكية";
+            case "Rookie Avatar":
+                return "أفتار المبتدئ";
             case "LEVEL":
                 return "المستوى";
             case "Rank Progress":
