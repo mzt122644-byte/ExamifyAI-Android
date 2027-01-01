@@ -1166,6 +1166,14 @@ if (!currentUserId.isEmpty()) {
                 JSONArray profiles = new JSONArray(result);
 
                 if (profiles.length() == 0) {
+                    // Older accounts may not have a profile row yet.
+                    // Preserve this account's locally saved XP and create
+                    // its cloud profile through the upsert below.
+                    String localPrefsName = getAccountXPPreferencesName();
+                    int localXP = localPrefsName == null ? 0
+                            : getSharedPreferences(localPrefsName, MODE_PRIVATE)
+                                    .getInt(XP_KEY, 0);
+                    saveXPToSupabase(localXP);
                     return;
                 }
 
@@ -1214,52 +1222,61 @@ if (!currentUserId.isEmpty()) {
     }
     private void saveXPToSupabase(int xp) {
 
-    if (currentUserId.isEmpty()) {
-        return;
+        if (currentUserId == null || currentUserId.isEmpty()) {
+            return;
+        }
+
+        String token = getAccessToken();
+        if (token == null || token.isEmpty()) {
+            return;
+        }
+
+        try {
+            JSONObject json = new JSONObject();
+            // Include the auth user id so a missing profile is created.
+            // on_conflict=id keeps this safe for profiles that already exist.
+            json.put("id", currentUserId);
+            json.put("total_xp", Math.max(0, xp));
+
+            RequestBody body = RequestBody.create(
+                    json.toString(),
+                    JSON_MEDIA_TYPE
+            );
+
+            Request request = new Request.Builder()
+                    .url(PROFILES_URL + "?on_conflict=id")
+                    .addHeader("apikey", SUPABASE_KEY)
+                    .addHeader("Authorization", "Bearer " + token)
+                    .addHeader("Content-Type", "application/json")
+                    .addHeader("Prefer", "resolution=merge-duplicates,return=minimal")
+                    .post(body)
+                    .build();
+
+            client.newCall(request).enqueue(new Callback() {
+
+                @Override
+                public void onFailure(Call call, IOException e) {
+                    e.printStackTrace();
+                }
+
+                @Override
+                public void onResponse(Call call, Response response)
+                        throws IOException {
+                    if (!response.isSuccessful()) {
+                        android.util.Log.e(
+                                "ExamifyXP",
+                                "Cloud XP sync failed: HTTP " + response.code()
+                        );
+                    }
+                    response.close();
+                }
+            });
+
+        } catch (Exception e) {
+            android.util.Log.e("ExamifyXP", "Could not sync XP", e);
+        }
     }
 
-    String token = getAccessToken();
-
-    if (token.isEmpty()) {
-        return;
-    }
-
-    try {
-        JSONObject json = new JSONObject();
-        json.put("total_xp", xp);
-
-        RequestBody body = RequestBody.create(
-                json.toString(),
-                JSON_MEDIA_TYPE
-        );
-
-        Request request = new Request.Builder()
-                .url(PROFILES_URL + "?id=eq." + currentUserId)
-                .addHeader("apikey", SUPABASE_KEY)
-                .addHeader("Authorization", "Bearer " + token)
-                .addHeader("Content-Type", "application/json")
-                .addHeader("Prefer", "return=minimal")
-                .patch(body)
-                .build();
-
-        client.newCall(request).enqueue(new Callback() {
-
-            @Override
-            public void onFailure(Call call, IOException e) {
-                e.printStackTrace();
-            }
-
-            @Override
-            public void onResponse(Call call, Response response)
-                    throws IOException {
-                response.close();
-            }
-        });
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-    }
     // ================= SPLASH SCREEN =================
 
     private void showSplashScreen() {
