@@ -7820,6 +7820,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         root.addView(difficultyGroup);
 
+        addSoundSettings(root);
+
         TextView save = createPrimaryButton(
                 tr("Save Changes")
         );
