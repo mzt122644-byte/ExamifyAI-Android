@@ -27,10 +27,6 @@ import android.widget.RadioGroup;
 import android.widget.ProgressBar;
 import android.widget.Button;
 import android.widget.SeekBar;
-import android.media.AudioTrack;
-import android.media.AudioFormat;
-import android.media.AudioManager;
-import android.media.ToneGenerator;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -100,11 +96,6 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
     private boolean arabicMode = true;
 
     // ================= EXAMIFY SOUND SYSTEM =================
-    private volatile boolean ambientMusicRunning = false;
-    private Thread ambientMusicThread;
-    private AudioTrack ambientAudioTrack;
-    private ToneGenerator soundEffects;
-    private volatile float ambientVolume = 0.16f;
 
     private String currentUserId = "";
 
@@ -252,7 +243,6 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
     private void showRankRewardDialog(int level) {
         if (isFinishing() || isDestroyed()) return;
-        playSoundEffect(ToneGenerator.TONE_PROP_ACK);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -4481,7 +4471,6 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
             selectedAnswers[currentQuestionIndex] =
                     selected.getText().toString();
-            playSoundEffect(ToneGenerator.TONE_PROP_BEEP);
 
             currentQuestionIndex++;
 
@@ -5867,13 +5856,13 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         root.addView(chatScroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
-        JSONArray conversation = new JSONArray();
+        final JSONArray[] conversation = new JSONArray[]{new JSONArray()};
         SharedPreferences chatPrefs = getSharedPreferences("ExamifyAssistantChats", MODE_PRIVATE);
         try {
             String saved = chatPrefs.getString("active_chat", "[]");
-            conversation = new JSONArray(saved);
+            conversation[0] = new JSONArray(saved);
         } catch (Exception ignored) {}
-        renderAssistantConversation(messages, conversation);
+        renderAssistantConversation(messages, conversation[0]);
 
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
@@ -5901,14 +5890,14 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         root.addView(composer);
 
         Runnable persist = () -> chatPrefs.edit()
-                .putString("active_chat", conversation.toString()).apply();
+                .putString("active_chat", conversation[0].toString()).apply();
 
         newChat.setOnClickListener(v -> {
-            if (conversation.length() > 0) {
+            if (conversation[0].length() > 0) {
                 try {
                     JSONArray archive = new JSONArray(chatPrefs.getString("chat_history", "[]"));
                     JSONObject item = new JSONObject();
-                    item.put("title", conversation.optJSONObject(0) != null
+                    item.put("title", conversation[0].optJSONObject(0) != null
                             ? conversation.optJSONObject(0).optString("content", tr("Previous chat"))
                             : tr("Previous chat"));
                     item.put("messages", conversation);
@@ -5918,7 +5907,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                     chatPrefs.edit().putString("chat_history", archive.toString()).apply();
                 } catch (Exception ignored) {}
             }
-            conversation = new JSONArray();
+            conversation[0] = new JSONArray();
             chatPrefs.edit().putString("active_chat", "[]").apply();
             messages.removeAllViews();
             addAssistantWelcome(messages);
@@ -5943,7 +5932,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                             if (selected == null) return;
                             JSONArray restored = selected.optJSONArray("messages");
                             if (restored == null) return;
-                            conversation = restored;
+                            conversation[0] = restored;
                             persist.run();
                             messages.removeAllViews();
                             renderAssistantConversation(messages, conversation);
@@ -5960,7 +5949,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
             try {
                 userTurn.put("role", "user");
                 userTurn.put("content", question);
-                conversation.put(userTurn);
+                conversation[0].put(userTurn);
             } catch (Exception ignored) {}
             appendAssistantBubble(messages, "🧑  " + question, true);
             persist.run();
@@ -5972,7 +5961,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 payload.put("message", question);
                 JSONArray priorHistory = new JSONArray();
                 for (int i = 0; i < conversation.length() - 1; i++) {
-                    priorHistory.put(conversation.get(i));
+                    priorHistory.put(conversation[0].get(i));
                 }
                 payload.put("history", priorHistory);
                 RequestBody body = RequestBody.create(payload.toString(), JSON_MEDIA_TYPE);
@@ -6009,7 +5998,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                                     assistantTurn.put("role", "assistant");
                                     assistantTurn.put("content", finalAnswer);
                                     conversation.put(assistantTurn);
-                                    while (conversation.length() > 20) conversation.remove(0);
+                                    while (conversation.length() > 20) conversation[0].remove(0);
                                     persist.run();
                                 } catch (Exception ignored) {}
                             }
