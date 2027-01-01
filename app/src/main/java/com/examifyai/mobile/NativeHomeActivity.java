@@ -2749,10 +2749,11 @@ private void addNavigationItem(String icon, String title, int page) {
         description.setPadding(0, 8, 0, 8);
         card.addView(description);
 
+        final int questProgress = Math.min(completedToday, 1);
         ProgressBar progress = new ProgressBar(
                 this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(1);
-        progress.setProgress(Math.min(completedToday, 1));
+        progress.setProgress(questProgress);
         progress.setProgressTintList(
                 android.content.res.ColorStateList.valueOf(COLOR_GOLD));
         card.addView(progress, new LinearLayout.LayoutParams(
@@ -2760,7 +2761,7 @@ private void addNavigationItem(String icon, String title, int page) {
         progress.setScaleY(1.35f);
         progress.setProgress(0);
         progress.post(() -> android.animation.ObjectAnimator.ofInt(
-                progress, "progress", 0, Math.min(completedToday, 1))
+                progress, "progress", 0, questProgress)
                 .setDuration(650).start());
 
         TextView status = new TextView(this);
