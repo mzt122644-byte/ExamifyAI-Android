@@ -2135,7 +2135,7 @@ private void addNavigationItem(String icon, String title, int page) {
     titleView.setGravity(Gravity.CENTER);
     titleView.setSingleLine(true);
     titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-    titleView.setTypeface(null, active ? Typeface.BOLD : Typeface.MEDIUM);
+    titleView.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
     titleView.setTextColor(active ? (darkMode ? Color.WHITE : accent) : inactive);
     LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, sidebarDp(17));
