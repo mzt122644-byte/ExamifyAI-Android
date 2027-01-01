@@ -163,6 +163,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
     private String[] selectedAnswers;
 
     private int currentQuestionIndex = 0;
+    private int quizCorrectStreak = 0;
 
     // Ensures one history entry and one XP reward per quiz session.
     private boolean quizResultSaved = false;
@@ -272,6 +273,125 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
                         .setDuration(420)
                         .withEndAction(() -> root.removeView(popup)).start())
                 .start();
+    }
+
+    private void animateEntrance(View view, long delay) {
+        if (view == null) return;
+        view.setAlpha(0f); view.setTranslationY(sidebarDp(14));
+        view.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(360)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+
+    private void showCriticalAnswerAnimation() {
+        if (isFinishing() || isDestroyed()) return;
+        android.view.View decor = getWindow().getDecorView();
+        if (!(decor instanceof android.view.ViewGroup)) return;
+        android.widget.FrameLayout overlay = new android.widget.FrameLayout(this);
+        TextView burst = new TextView(this);
+        burst.setText(arabicMode ? "🔥 إجابات متتالية!" : "🔥 CRITICAL STREAK!");
+        burst.setTextColor(Color.WHITE); burst.setTextSize(20);
+        burst.setTypeface(null, Typeface.BOLD); burst.setGravity(Gravity.CENTER);
+        burst.setPadding(sidebarDp(18), sidebarDp(12), sidebarDp(18), sidebarDp(12));
+        burst.setBackground(createRoundedBackground(COLOR_SUCCESS, COLOR_SUCCESS, 24));
+        overlay.addView(burst, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        android.view.ViewGroup root = (android.view.ViewGroup) decor;
+        root.addView(overlay, new android.view.ViewGroup.LayoutParams(-1, -1));
+        burst.setScaleX(.55f); burst.setScaleY(.55f); burst.setAlpha(0f);
+        burst.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260)
+                .setInterpolator(new android.view.animation.OvershootInterpolator())
+                .withEndAction(() -> burst.animate().alpha(0f).scaleX(1.15f).scaleY(1.15f)
+                        .setStartDelay(650).setDuration(300)
+                        .withEndAction(() -> root.removeView(overlay)).start()).start();
+    }
+
+    private void showTreasureChestRewardDialog(int points, String message) {
+        if (isFinishing() || isDestroyed()) return;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL); box.setGravity(Gravity.CENTER);
+        box.setPadding(sidebarDp(24), sidebarDp(22), sidebarDp(24), sidebarDp(18));
+        box.setBackground(createRoundedBackground(cardColor,
+                darkMode ? Color.rgb(71,85,105) : Color.rgb(226,232,240), 22));
+        TextView chest = new TextView(this);
+        chest.setText("🎁"); chest.setTextSize(58); chest.setGravity(Gravity.CENTER);
+        box.addView(chest);
+        TextView heading = new TextView(this);
+        heading.setText(arabicMode ? "تم فتح صندوق المكافأة!" : "TREASURE UNLOCKED!");
+        heading.setTextColor(COLOR_GOLD); heading.setTextSize(19);
+        heading.setTypeface(null, Typeface.BOLD); heading.setGravity(Gravity.CENTER);
+        heading.setPadding(0, sidebarDp(10), 0, sidebarDp(7)); box.addView(heading);
+        TextView detail = new TextView(this);
+        detail.setText(message + "\n+" + points + " XP"); detail.setTextColor(textColor);
+        detail.setTextSize(16); detail.setGravity(Gravity.CENTER); box.addView(detail);
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box)
+                .setPositiveButton(tr("Awesome!"), null).create();
+        dialog.setOnShowListener(d -> {
+            chest.setScaleX(.35f); chest.setScaleY(.35f);
+            chest.animate().scaleX(1.12f).scaleY(1.12f).setDuration(420)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator())
+                    .withEndAction(() -> chest.animate().scaleX(1f).scaleY(1f).setDuration(180).start()).start();
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(COLOR_INDIGO);
+        });
+        dialog.show();
+    }
+
+    private void showRankShowcaseDialog() {
+        if (isFinishing() || isDestroyed()) return;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL); box.setGravity(Gravity.CENTER);
+        box.setPadding(sidebarDp(22), sidebarDp(20), sidebarDp(22), sidebarDp(16));
+        box.setBackground(createRoundedBackground(cardColor,
+                darkMode ? Color.rgb(71,85,105) : Color.rgb(226,232,240), 22));
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(getRankAvatarResource()); avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        box.addView(avatar, new LinearLayout.LayoutParams(sidebarDp(150), sidebarDp(150)));
+        TextView name = new TextView(this);
+        name.setText(tr(getRankName())); name.setTextColor(textColor); name.setTextSize(22);
+        name.setTypeface(null, Typeface.BOLD); name.setGravity(Gravity.CENTER);
+        name.setPadding(0, sidebarDp(10), 0, sidebarDp(5)); box.addView(name);
+        TextView stats = new TextView(this);
+        stats.setText(tr("LEVEL") + " " + getPlayerLevel() + "  •  " + getTotalXP() + " XP");
+        stats.setTextColor(COLOR_GOLD); stats.setTextSize(15); stats.setGravity(Gravity.CENTER);
+        box.addView(stats);
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box)
+                .setPositiveButton(tr("Close"), null).create();
+        dialog.setOnShowListener(d -> {
+            avatar.setScaleX(.7f); avatar.setScaleY(.7f);
+            avatar.animate().scaleX(1f).scaleY(1f).setDuration(500)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator()).start();
+        });
+        dialog.show();
+    }
+
+    private void addDailyLoginRewardCard(LinearLayout parent) {
+        if (currentUserId == null || currentUserId.isEmpty()) return;
+        SharedPreferences prefs = getSharedPreferences("ExamifyDailyLogin_" + currentUserId, MODE_PRIVATE);
+        String today = getDailyQuestDateKey();
+        boolean claimed = today.equals(prefs.getString("claimed_date", ""));
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL); card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(sidebarDp(15), sidebarDp(13), sidebarDp(15), sidebarDp(13));
+        card.setBackground(createRoundedBackground(cardColor,
+                darkMode ? Color.rgb(71,85,105) : Color.rgb(226,232,240), 17));
+        TextView icon = new TextView(this); icon.setText("🎁"); icon.setTextSize(27); card.addView(icon);
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL); words.setPadding(sidebarDp(12), 0, sidebarDp(8), 0);
+        TextView title = new TextView(this); title.setText(tr("Daily Login Reward"));
+        title.setTextColor(textColor); title.setTextSize(14); title.setTypeface(null, Typeface.BOLD); words.addView(title);
+        TextView subtitle = new TextView(this);
+        subtitle.setText(claimed ? tr("Reward claimed") : tr("Claim your daily 5 XP"));
+        subtitle.setTextColor(secondaryTextColor); subtitle.setTextSize(11); words.addView(subtitle);
+        card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView claim = createPrimaryButton(claimed ? tr("Claimed") : tr("Claim"));
+        claim.setEnabled(!claimed); claim.setAlpha(claimed ? .55f : 1f);
+        claim.setOnClickListener(v -> {
+            if (today.equals(prefs.getString("claimed_date", ""))) return;
+            prefs.edit().putString("claimed_date", today).apply();
+            addXP(5); showTreasureChestRewardDialog(5, tr("Daily Login Reward"));
+            renderSelectedPage();
+        });
+        card.addView(claim, new LinearLayout.LayoutParams(sidebarDp(94), -2));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, sidebarDp(14)); parent.addView(card, params);
     }
 
     private String getRankRewardName(int level) {
@@ -2114,6 +2234,7 @@ private void renderSelectedPage() {
 
         // DAILY QUEST
         addDailyQuestCard(content, learningHistory);
+        addDailyLoginRewardCard(content);
 
         addSectionTitle(
                 content,
@@ -2230,6 +2351,11 @@ private void renderSelectedPage() {
         );
     }
 
+    if (selectedPage == 0) {
+        for (int i = 0; i < content.getChildCount(); i++) {
+            animateEntrance(content.getChildAt(i), Math.min(i * 45L, 450L));
+        }
+    }
     scrollView.addView(content);
 
     pageContainer.addView(
@@ -2371,6 +2497,7 @@ private void addNavigationItem(String icon, String title, int page) {
         rankBackground.setCornerRadius(25);
         rankCard.setBackground(rankBackground);
         rankCard.setElevation(5);
+        rankCard.setOnClickListener(v -> showRankShowcaseDialog());
 
         // RANK AVATAR
 
@@ -2391,6 +2518,9 @@ private void addNavigationItem(String icon, String title, int page) {
         rankAvatar.setAdjustViewBounds(true);
 
         rankCard.addView(rankAvatar);
+        rankAvatar.post(() -> rankAvatar.animate().scaleX(1.045f).scaleY(1.045f)
+                .setDuration(900).withEndAction(() -> rankAvatar.animate()
+                        .scaleX(1f).scaleY(1f).setDuration(900).start()).start());
 
         // RANK NAME
 
@@ -2842,7 +2972,10 @@ private void addNavigationItem(String icon, String title, int page) {
         card.setElevation(2);
 
         TextView title = new TextView(this);
-        title.setText(tr("⚔️ Daily Quest"));
+        title.setText(tr("⚔️ Daily Quest") + "  🔥");
+        title.post(() -> title.animate().scaleX(1.035f).scaleY(1.035f)
+                .setDuration(750).withEndAction(() -> title.animate()
+                        .scaleX(1f).scaleY(1f).setDuration(750).start()).start());
         title.setTextColor(textColor);
         title.setTextSize(16);
         title.setTypeface(null, Typeface.BOLD);
@@ -2900,7 +3033,7 @@ private void addNavigationItem(String icon, String title, int page) {
             if (!todayKey.equals(questPrefs.getString("claimed_date", ""))) {
                 questPrefs.edit().putString("claimed_date", todayKey).apply();
                 addXP(15);
-                Toast.makeText(this, tr("Reward claimed"), Toast.LENGTH_SHORT).show();
+                showTreasureChestRewardDialog(15, tr("Daily Quest Complete!"));
                 renderSelectedPage();
             }
         });
@@ -4246,6 +4379,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
     private boolean isGeneratingQuiz = false;
 
     private void generateQuiz() {
+        quizCorrectStreak = 0;
 
         if (isGeneratingQuiz) {
             return;
@@ -4852,9 +4986,20 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 return;
             }
 
-            selectedAnswers[currentQuestionIndex] =
-                    selected.getText().toString();
-
+            selectedAnswers[currentQuestionIndex] = selected.getText().toString();
+            JSONObject activeQuestion = currentQuestions.optJSONObject(currentQuestionIndex);
+            int answerIndex = activeQuestion == null ? -1 : getCorrectAnswerIndex(activeQuestion);
+            JSONArray activeOptions = activeQuestion == null ? null : activeQuestion.optJSONArray("options");
+            boolean correctNow = activeOptions != null && answerIndex >= 0 && answerIndex < activeOptions.length()
+                    && selected.getText().toString().trim().equalsIgnoreCase(activeOptions.optString(answerIndex).trim());
+            if (correctNow) {
+                quizCorrectStreak++;
+                if (quizCorrectStreak >= 3) showCriticalAnswerAnimation();
+            } else {
+                quizCorrectStreak = 0;
+                selected.animate().translationX(sidebarDp(5)).setDuration(55)
+                        .withEndAction(() -> selected.animate().translationX(0).setDuration(55).start()).start();
+            }
             currentQuestionIndex++;
 
             showQuizQuestions();
@@ -4871,6 +5016,10 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         root.addView(nextButton, buttonParams);
 
         setContentView(root);
+        root.setAlpha(0f);
+        root.setTranslationX(sidebarDp(arabicMode ? -24 : 24));
+        root.animate().alpha(1f).translationX(0f).setDuration(260)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     // ================= QUIZ SCORE =================
@@ -5160,6 +5309,9 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         trophy.setGravity(Gravity.CENTER);
 
         root.addView(trophy);
+        trophy.setScaleX(.55f); trophy.setScaleY(.55f); trophy.setRotation(-12f);
+        trophy.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(650)
+                .setInterpolator(new android.view.animation.OvershootInterpolator()).start();
 
         TextView title = new TextView(this);
         title.setText(tr("Quiz Completed!"));
@@ -5185,6 +5337,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         );
 
         score.setTextSize(42);
+        score.setScaleX(.8f); score.setScaleY(.8f);
+        score.animate().scaleX(1f).scaleY(1f).setStartDelay(180).setDuration(420).start();
         score.setTextColor(COLOR_INDIGO);
         score.setTypeface(null, Typeface.BOLD);
         score.setGravity(Gravity.CENTER);
@@ -5204,6 +5358,14 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         percentageText.setGravity(Gravity.CENTER);
 
         root.addView(percentageText);
+        percentageText.setAlpha(0f);
+        percentageText.animate().alpha(1f).setStartDelay(260).setDuration(500).start();
+        if (percentage == 100) {
+            title.setText(arabicMode ? "🏆 اختبار مثالي!" : "🏆 PERFECT QUIZ!");
+            title.setTextColor(COLOR_GOLD);
+            trophy.animate().rotationBy(12f).setDuration(180)
+                    .withEndAction(() -> trophy.animate().rotationBy(-12f).setDuration(180).start()).start();
+        }
 
         TextView xp = new TextView(this);
 
@@ -5272,6 +5434,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         );
 
         setContentView(root);
+        root.setAlpha(0f);
+        root.animate().alpha(1f).setDuration(280).start();
     }
 
     // ================= BUTTON HELPERS =================
