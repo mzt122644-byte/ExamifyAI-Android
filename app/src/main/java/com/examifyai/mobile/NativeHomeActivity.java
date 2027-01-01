@@ -342,7 +342,8 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
         box.setBackground(createRoundedBackground(cardColor,
                 darkMode ? Color.rgb(71,85,105) : Color.rgb(226,232,240), 22));
         ImageView avatar = new ImageView(this);
-        avatar.setImageResource(getRankAvatarResource()); avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        avatar.setImageResource(getRankAvatarResource());
+        styleRankAvatar(avatar);
         box.addView(avatar, new LinearLayout.LayoutParams(sidebarDp(150), sidebarDp(150)));
         TextView name = new TextView(this);
         name.setText(tr(getRankName())); name.setTextColor(textColor); name.setTextSize(22);
@@ -396,16 +397,16 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
     private String getRankRewardName(int level) {
         switch (level) {
-            case 2: return tr("Bronze Warrior Badge");
-            case 3: return tr("Silver Warrior Badge");
-            case 4: return tr("Gold Warrior Badge");
-            case 5: return tr("Platinum Knight Badge");
-            case 6: return tr("Diamond Knight Badge");
-            case 7: return tr("Master Badge");
-            case 8: return tr("Grandmaster Badge");
-            case 9: return tr("Legendary Hero Badge");
-            case 10: return tr("Mythic Legend Badge");
-            default: return tr("Rookie Badge");
+            case 2: return tr("Apprentice Avatar");
+            case 3: return tr("Scholar Avatar");
+            case 4: return tr("Expert Avatar");
+            case 5: return tr("Master Avatar");
+            case 6: return tr("Grand Master Avatar");
+            case 7: return tr("Legend Avatar");
+            case 8: return tr("Mythic Avatar");
+            case 9: return tr("Mythic Champion Avatar");
+            case 10: return tr("Mythic Legend Avatar");
+            default: return tr("Rookie Avatar");
         }
     }
 
@@ -430,7 +431,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
         ImageView badge = new ImageView(this);
         badge.setImageResource(getRankAvatarResource());
-        badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        styleRankAvatar(badge);
         LinearLayout.LayoutParams badgeParams =
                 new LinearLayout.LayoutParams(132, 132);
         badgeParams.setMargins(0, 14, 0, 10);
@@ -462,7 +463,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
         box.addView(reward);
 
         TextView description = new TextView(this);
-        description.setText(tr("Your new rank badge has been added to your profile."));
+        description.setText(tr("Your new player avatar is now active across your profile and dashboard."));
         description.setTextColor(secondaryTextColor);
         description.setTextSize(13);
         description.setGravity(Gravity.CENTER);
@@ -512,37 +513,45 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
     }
 
     private String getRankName() {
-
         int xp = getTotalXP();
-
         if (xp < 100) return "Rookie";
-        if (xp < 200) return "Bronze Warrior";
-        if (xp < 300) return "Silver Warrior";
-        if (xp < 400) return "Gold Warrior";
-        if (xp < 500) return "Platinum Knight";
-        if (xp < 600) return "Diamond Knight";
-        if (xp < 700) return "Master";
-        if (xp < 800) return "Grandmaster";
-        if (xp < 900) return "Legendary Hero";
-
+        if (xp < 200) return "Apprentice";
+        if (xp < 300) return "Scholar";
+        if (xp < 400) return "Expert";
+        if (xp < 500) return "Master";
+        if (xp < 600) return "Grand Master";
+        if (xp < 700) return "Legend";
+        if (xp < 800) return "Mythic";
+        if (xp < 900) return "Mythic Champion";
         return "Mythic Legend";
     }
 
+    // Each rank avatar is framed as the player's in-game identity, not a plain badge.
     private int getRankAvatarResource() {
-
         int xp = getTotalXP();
-
         if (xp < 100) return R.drawable.rank_rookie;
-        if (xp < 200) return R.drawable.rank_bronze;
-        if (xp < 300) return R.drawable.rank_silver;
-        if (xp < 400) return R.drawable.rank_gold;
-        if (xp < 500) return R.drawable.rank_platinum;
-        if (xp < 600) return R.drawable.rank_diamond;
-        if (xp < 700) return R.drawable.rank_master;
-        if (xp < 800) return R.drawable.rank_grandmaster;
-        if (xp < 900) return R.drawable.rank_legendary;
+        if (xp < 200) return R.drawable.rank_bronze;       // Apprentice
+        if (xp < 300) return R.drawable.rank_silver;       // Scholar
+        if (xp < 400) return R.drawable.rank_gold;         // Expert
+        if (xp < 500) return R.drawable.rank_platinum;     // Master
+        if (xp < 600) return R.drawable.rank_diamond;      // Grand Master
+        if (xp < 700) return R.drawable.rank_master;       // Legend
+        if (xp < 800) return R.drawable.rank_grandmaster;  // Mythic
+        if (xp < 900) return R.drawable.rank_legendary;    // Mythic Champion
+        return R.drawable.rank_mythic;                    // Mythic Legend
+    }
 
-        return R.drawable.rank_mythic;
+    private void styleRankAvatar(ImageView avatar) {
+        if (avatar == null) return;
+        GradientDrawable frame = new GradientDrawable();
+        frame.setShape(GradientDrawable.OVAL);
+        frame.setColor(Color.TRANSPARENT);
+        frame.setStroke(sidebarDp(2), COLOR_GOLD);
+        avatar.setBackground(frame);
+        avatar.setPadding(sidebarDp(4), sidebarDp(4), sidebarDp(4), sidebarDp(4));
+        avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        avatar.setContentDescription(tr("Player Avatar"));
+        avatar.setElevation(sidebarDp(5));
     }
 
     // ================= TRANSLATIONS =================
@@ -2514,10 +2523,8 @@ private void addNavigationItem(String icon, String title, int page) {
         // RANK AVATAR
 
         ImageView rankAvatar = new ImageView(this);
-
-        rankAvatar.setImageResource(
-                getRankAvatarResource()
-        );
+        rankAvatar.setImageResource(getRankAvatarResource());
+        styleRankAvatar(rankAvatar);
 
         rankAvatar.setLayoutParams(
                 new LinearLayout.LayoutParams(115, 115)
@@ -6768,8 +6775,8 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         ImageView avatar = new ImageView(this);
         avatar.setImageResource(getRankAvatarResource());
-        avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        playerTop.addView(avatar, new LinearLayout.LayoutParams(sidebarDp(58), sidebarDp(58)));
+        styleRankAvatar(avatar);
+        playerTop.addView(avatar, new LinearLayout.LayoutParams(sidebarDp(62), sidebarDp(62)));
 
         LinearLayout playerInfo = new LinearLayout(this);
         playerInfo.setOrientation(LinearLayout.VERTICAL);
@@ -7116,17 +7123,9 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         ImageView avatar = new ImageView(this);
 
-        avatar.setImageResource(
-                getRankAvatarResource()
-        );
-
-        avatar.setLayoutParams(
-                new LinearLayout.LayoutParams(100, 100)
-        );
-
-        avatar.setScaleType(
-                ImageView.ScaleType.FIT_CENTER
-        );
+        avatar.setImageResource(getRankAvatarResource());
+        avatar.setLayoutParams(new LinearLayout.LayoutParams(116, 116));
+        styleRankAvatar(avatar);
 
         rankCard.addView(avatar);
 
