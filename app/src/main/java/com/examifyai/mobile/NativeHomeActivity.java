@@ -38,6 +38,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Calendar;
+import java.util.TimeZone;
 import java.util.Set;
 import java.util.TreeSet;
 import java.io.InputStream;
@@ -1151,6 +1152,14 @@ public void onBackPressed() {
            currentUserId =
         user.optString("id", "");
 
+String authenticatedEmail = user.optString("email", "");
+if (!authenticatedEmail.isEmpty()) {
+    getSharedPreferences(SESSION_PREFS, MODE_PRIVATE)
+            .edit()
+            .putString("email", authenticatedEmail)
+            .apply();
+}
+
 if (!currentUserId.isEmpty()) {
     getSharedPreferences(SESSION_PREFS, MODE_PRIVATE)
             .edit()
@@ -1335,9 +1344,9 @@ if (!currentUserId.isEmpty()) {
                         .putInt(XP_KEY, mergedXP)
                         .apply();
 
-                if (mergedXP > serverXP) {
-                    saveXPToSupabase(mergedXP);
-                }
+                // Also upsert the account email so older profiles created
+                // by the XP system are completed without touching name or bio.
+                saveXPToSupabase(mergedXP);
 
      runOnUiThread(() -> {
     if (!isFinishing() && !isDestroyed()) {
@@ -1374,6 +1383,12 @@ if (!currentUserId.isEmpty()) {
             // on_conflict=id keeps this safe for profiles that already exist.
             json.put("id", currentUserId);
             json.put("total_xp", Math.max(0, xp));
+            String accountEmail = getSharedPreferences(
+                    SESSION_PREFS, MODE_PRIVATE
+            ).getString("email", "");
+            if (accountEmail != null && !accountEmail.trim().isEmpty()) {
+                json.put("email", accountEmail.trim());
+            }
 
             RequestBody body = RequestBody.create(
                     json.toString(),
@@ -7234,13 +7249,12 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
             bodyJson.put("name", name);
             bodyJson.put("bio", bio);
-            bodyJson.put(
-                    "updated_at",
-                    new SimpleDateFormat(
-                            "yyyy-MM-dd'T'HH:mm:ss'Z'",
-                            Locale.US
-                    ).format(new Date())
+            SimpleDateFormat updatedAtFormat = new SimpleDateFormat(
+                    "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                    Locale.US
             );
+            updatedAtFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
+            bodyJson.put("updated_at", updatedAtFormat.format(new Date()));
 
             RequestBody body = RequestBody.create(
                     bodyJson.toString(),
