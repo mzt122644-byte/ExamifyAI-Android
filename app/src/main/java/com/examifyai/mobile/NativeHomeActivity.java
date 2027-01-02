@@ -73,6 +73,7 @@ public class NativeHomeActivity extends Activity {
 
     private static class StarfieldDrawable extends android.graphics.drawable.Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int backgroundColor;
         private final float[] x = new float[95];
         private final float[] y = new float[95];
         private final float[] size = new float[95];
@@ -86,7 +87,8 @@ public class NativeHomeActivity extends Activity {
             }
         };
 
-        StarfieldDrawable() {
+        StarfieldDrawable(int backgroundColor) {
+            this.backgroundColor = backgroundColor;
             java.util.Random random = new java.util.Random(6539L);
             for (int i = 0; i < x.length; i++) {
                 x[i] = random.nextFloat();
@@ -95,14 +97,14 @@ public class NativeHomeActivity extends Activity {
                 speed[i] = 0.004f + random.nextFloat() * 0.012f;
             }
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.rgb(129, 140, 248));
+            paint.setColor(backgroundColor == Color.rgb(15, 23, 42)
+                    ? Color.rgb(165, 180, 252) : Color.rgb(99, 102, 241));
         }
 
         @Override public void draw(Canvas canvas) {
             android.graphics.Rect bounds = getBounds();
             if (bounds.isEmpty()) return;
-            boolean dark = Color.alpha(0) == 0; // Starfield stays subtle in both themes.
-            canvas.drawColor(dark ? Color.rgb(15, 23, 42) : Color.rgb(245, 247, 252));
+            canvas.drawColor(backgroundColor);
             float width = bounds.width(), height = bounds.height();
             float elapsed = (System.currentTimeMillis() - startedAt) / 1000f;
             for (int i = 0; i < x.length; i++) {
@@ -128,7 +130,7 @@ public class NativeHomeActivity extends Activity {
     }
 
     private android.graphics.drawable.Drawable createAnimatedStarfield() {
-        return new StarfieldDrawable();
+        return new StarfieldDrawable(darkMode ? Color.rgb(15, 23, 42) : COLOR_LIGHT_BG);
     }
 
     // ================= DESIGN SYSTEM =================
