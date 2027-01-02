@@ -122,10 +122,11 @@ public class NativeHomeActivity extends Activity {
         @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); invalidateSelf(); }
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
         @Override protected void onBoundsChange(android.graphics.Rect bounds) { invalidateSelf(); }
-        @Override public void setVisible(boolean visible, boolean restart) {
-            super.setVisible(visible, restart);
+        @Override public boolean setVisible(boolean visible, boolean restart) {
+            boolean changed = super.setVisible(visible, restart);
             if (visible) scheduleSelf(animator, System.currentTimeMillis() + 42);
             else unscheduleSelf(animator);
+            return changed;
         }
     }
 
