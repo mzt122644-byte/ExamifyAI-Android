@@ -12,6 +12,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -65,6 +68,68 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class NativeHomeActivity extends Activity {
+
+    // ================= ANIMATED STARFIELD BACKGROUND =================
+
+    private static class StarfieldDrawable extends android.graphics.drawable.Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float[] x = new float[95];
+        private final float[] y = new float[95];
+        private final float[] size = new float[95];
+        private final float[] speed = new float[95];
+        private final long startedAt = System.currentTimeMillis();
+        private final android.graphics.RectF starRect = new android.graphics.RectF();
+        private final Runnable animator = new Runnable() {
+            @Override public void run() {
+                invalidateSelf();
+                scheduleSelf(this, System.currentTimeMillis() + 42);
+            }
+        };
+
+        StarfieldDrawable() {
+            java.util.Random random = new java.util.Random(6539L);
+            for (int i = 0; i < x.length; i++) {
+                x[i] = random.nextFloat();
+                y[i] = random.nextFloat();
+                size[i] = 0.7f + random.nextFloat() * 1.7f;
+                speed[i] = 0.004f + random.nextFloat() * 0.012f;
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.rgb(129, 140, 248));
+        }
+
+        @Override public void draw(Canvas canvas) {
+            android.graphics.Rect bounds = getBounds();
+            if (bounds.isEmpty()) return;
+            boolean dark = Color.alpha(0) == 0; // Starfield stays subtle in both themes.
+            canvas.drawColor(dark ? Color.rgb(15, 23, 42) : Color.rgb(245, 247, 252));
+            float width = bounds.width(), height = bounds.height();
+            float elapsed = (System.currentTimeMillis() - startedAt) / 1000f;
+            for (int i = 0; i < x.length; i++) {
+                float py = (y[i] + elapsed * speed[i]) % 1f;
+                float twinkle = 0.45f + 0.55f * (float)Math.abs(Math.sin(elapsed * (1.0 + speed[i] * 80) + i));
+                paint.setAlpha((int)(38 + twinkle * 105));
+                float radius = size[i] * (0.75f + twinkle * 0.35f);
+                canvas.drawCircle(bounds.left + x[i] * width, bounds.top + py * height, radius, paint);
+            }
+            paint.setAlpha(255);
+            scheduleSelf(animator, System.currentTimeMillis() + 42);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); invalidateSelf(); }
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+        @Override protected void onBoundsChange(android.graphics.Rect bounds) { invalidateSelf(); }
+        @Override public void setVisible(boolean visible, boolean restart) {
+            super.setVisible(visible, restart);
+            if (visible) scheduleSelf(animator, System.currentTimeMillis() + 42);
+            else unscheduleSelf(animator);
+        }
+    }
+
+    private android.graphics.drawable.Drawable createAnimatedStarfield() {
+        return new StarfieldDrawable();
+    }
 
     // ================= DESIGN SYSTEM =================
 
@@ -1701,7 +1766,7 @@ private void buildHomeScreen() {
 
     mainRoot = new LinearLayout(this);
     mainRoot.setOrientation(LinearLayout.VERTICAL);
-    mainRoot.setBackgroundColor(backgroundColor);
+    mainRoot.setBackground(createAnimatedStarfield());
     mainRoot.setPadding(0, 0, 0, 0);
     applyDirection(mainRoot);
 
@@ -4901,7 +4966,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(backgroundColor);
+        root.setBackground(createAnimatedStarfield());
         root.setPadding(20, 20, 20, 20);
 
         applyDirection(root);
@@ -6523,7 +6588,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(20, 20, 20, 25);
-        root.setBackgroundColor(backgroundColor);
+        root.setBackground(createAnimatedStarfield());
         applyDirection(root);
 
         return root;
@@ -6566,7 +6631,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(backgroundColor);
+        root.setBackground(createAnimatedStarfield());
         root.setPadding(16, 14, 16, 12);
         applyDirection(root);
 
