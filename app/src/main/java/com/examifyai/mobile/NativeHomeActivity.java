@@ -318,12 +318,47 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
         ).getInt(XP_KEY, 0);
     }
 
-    private int getPlayerLevel() {
+    // Cumulative XP thresholds: each new rank requires more XP than the previous one.
+    private static final int[] RANK_XP_THRESHOLDS = {
+            0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200
+    };
 
-        return Math.min(
-                10,
-                (getTotalXP() / 100) + 1
-        );
+    private int getPlayerLevel() {
+        int xp = Math.max(0, getTotalXP());
+        int level = 1;
+        for (int i = 1; i < RANK_XP_THRESHOLDS.length; i++) {
+            if (xp >= RANK_XP_THRESHOLDS[i]) level = i + 1;
+            else break;
+        }
+        return level;
+    }
+
+    private int getRankLevelForXP(int xp) {
+        int level = 1;
+        for (int i = 1; i < RANK_XP_THRESHOLDS.length; i++) {
+            if (xp >= RANK_XP_THRESHOLDS[i]) level = i + 1;
+            else break;
+        }
+        return level;
+    }
+
+    private int getXPRequiredForCurrentRank() {
+        int level = getPlayerLevel();
+        return RANK_XP_THRESHOLDS[level - 1];
+    }
+
+    private int getXPRequiredForNextRank() {
+        int level = getPlayerLevel();
+        return level >= 10 ? 0 : RANK_XP_THRESHOLDS[level] - RANK_XP_THRESHOLDS[level - 1];
+    }
+
+    private int getXPProgressInCurrentRank() {
+        return Math.max(0, getTotalXP() - getXPRequiredForCurrentRank());
+    }
+
+    private int getXPRemainingForNextRank() {
+        int level = getPlayerLevel();
+        return level >= 10 ? 0 : Math.max(0, RANK_XP_THRESHOLDS[level] - getTotalXP());
     }
 
     private void addXP(int points) {
@@ -336,7 +371,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
         int oldLevel = getPlayerLevel();
         int newXP = getTotalXP() + points;
-        int newLevel = Math.min(10, (newXP / 100) + 1);
+        int newLevel = getRankLevelForXP(newXP);
 
         getSharedPreferences(
                 prefsName, MODE_PRIVATE
@@ -639,32 +674,34 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
     }
 
     private String getRankName() {
-        int xp = getTotalXP();
-        if (xp < 100) return "Rookie";
-        if (xp < 200) return "Apprentice";
-        if (xp < 300) return "Scholar";
-        if (xp < 400) return "Expert";
-        if (xp < 500) return "Master";
-        if (xp < 600) return "Grand Master";
-        if (xp < 700) return "Legend";
-        if (xp < 800) return "Mythic";
-        if (xp < 900) return "Mythic Champion";
-        return "Mythic Legend";
+        switch (getPlayerLevel()) {
+            case 1: return "Rookie";
+            case 2: return "Apprentice";
+            case 3: return "Scholar";
+            case 4: return "Expert";
+            case 5: return "Master";
+            case 6: return "Grand Master";
+            case 7: return "Legend";
+            case 8: return "Mythic";
+            case 9: return "Mythic Champion";
+            default: return "Mythic Legend";
+        }
     }
 
     // Each rank avatar is framed as the player's in-game identity, not a plain badge.
     private int getRankAvatarResource() {
-        int xp = getTotalXP();
-        if (xp < 100) return R.drawable.rank_rookie;
-        if (xp < 200) return R.drawable.rank_bronze;       // Apprentice
-        if (xp < 300) return R.drawable.rank_silver;       // Scholar
-        if (xp < 400) return R.drawable.rank_gold;         // Expert
-        if (xp < 500) return R.drawable.rank_platinum;     // Master
-        if (xp < 600) return R.drawable.rank_diamond;      // Grand Master
-        if (xp < 700) return R.drawable.rank_master;       // Legend
-        if (xp < 800) return R.drawable.rank_grandmaster;  // Mythic
-        if (xp < 900) return R.drawable.rank_legendary;    // Mythic Champion
-        return R.drawable.rank_mythic;                    // Mythic Legend
+        switch (getPlayerLevel()) {
+            case 1: return R.drawable.rank_rookie;
+            case 2: return R.drawable.rank_bronze;
+            case 3: return R.drawable.rank_silver;
+            case 4: return R.drawable.rank_gold;
+            case 5: return R.drawable.rank_platinum;
+            case 6: return R.drawable.rank_diamond;
+            case 7: return R.drawable.rank_master;
+            case 8: return R.drawable.rank_grandmaster;
+            case 9: return R.drawable.rank_legendary;
+            default: return R.drawable.rank_mythic;
+        }
     }
 
     private void styleRankAvatar(ImageView avatar) {
@@ -2702,9 +2739,10 @@ private void addNavigationItem(String icon, String title, int page) {
         // XP AND RANK PROGRESSION
 
         int totalXP = getTotalXP();
-        boolean isMaxRank = totalXP >= 900;
-        int rankXP = totalXP % 100;
-        int remainingXP = isMaxRank ? 0 : 100 - rankXP;
+        boolean isMaxRank = getPlayerLevel() >= 10;
+        int rankXP = getXPProgressInCurrentRank();
+        int rankXPNeeded = getXPRequiredForNextRank();
+        int remainingXP = getXPRemainingForNextRank();
 
         TextView xpText = new TextView(this);
         xpText.setText(
@@ -2722,7 +2760,7 @@ private void addNavigationItem(String icon, String title, int page) {
                 isMaxRank
                         ? tr("Maximum rank achieved")
                         : tr("Progress to next rank")
-                                + "  •  " + rankXP + " / 100 XP"
+                                + "  •  " + rankXP + " / " + rankXPNeeded + " XP"
         );
         progressCaption.setTextSize(12);
         progressCaption.setTextColor(Color.rgb(226, 232, 240));
@@ -2736,8 +2774,8 @@ private void addNavigationItem(String icon, String title, int page) {
                 android.R.attr.progressBarStyleHorizontal
         );
 
-        xpProgress.setMax(100);
-        xpProgress.setProgress(isMaxRank ? 100 : rankXP);
+        xpProgress.setMax(Math.max(1, rankXPNeeded));
+        xpProgress.setProgress(isMaxRank ? 1 : rankXP);
 
         if (android.os.Build.VERSION.SDK_INT >= 21) {
             xpProgress.setProgressTintList(
@@ -7129,8 +7167,10 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         playerCard.addView(playerTop);
 
         ProgressBar xpProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        xpProgress.setMax(100);
-        xpProgress.setProgress(Math.max(0, Math.min(100, getTotalXP() % 100)));
+        int sidebarRankXPNeeded = getXPRequiredForNextRank();
+        xpProgress.setMax(Math.max(1, sidebarRankXPNeeded));
+        xpProgress.setProgress(getPlayerLevel() >= 10 ? 1
+                : Math.max(0, Math.min(sidebarRankXPNeeded, getXPProgressInCurrentRank())));
         xpProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(indigo));
         xpProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 darkMode ? Color.rgb(51, 65, 85) : Color.rgb(226, 232, 240)));
