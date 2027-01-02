@@ -7517,9 +7517,10 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         rankCard.addView(xp);
 
         int profileXP = getTotalXP();
-        boolean profileMaxRank = profileXP >= 900;
-        int profileRankProgress = profileMaxRank ? 100 : profileXP % 100;
-        int profileRemainingXP = profileMaxRank ? 0 : 100 - profileRankProgress;
+        boolean profileMaxRank = getPlayerLevel() >= 10;
+        int profileRankProgress = getXPProgressInCurrentRank();
+        int profileRankXPNeeded = getXPRequiredForNextRank();
+        int profileRemainingXP = getXPRemainingForNextRank();
 
         TextView level = new TextView(this);
         level.setText(tr("LEVEL") + " " + getPlayerLevel());
@@ -7534,7 +7535,7 @@ dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         rankProgressTitle.setText(
                 profileMaxRank ? tr("MAX RANK")
                         : tr("Rank Progress") + "  •  "
-                        + profileRankProgress + " / 100 XP"
+                        + profileRankProgress + " / " + profileRankXPNeeded + " XP"
         );
         rankProgressTitle.setTextColor(Color.WHITE);
         rankProgressTitle.setTextSize(12);
