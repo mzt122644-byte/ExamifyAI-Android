@@ -74,16 +74,23 @@ public class NativeHomeActivity extends Activity {
     private static class StarfieldDrawable extends android.graphics.drawable.Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int backgroundColor;
-        private final float[] x = new float[95];
-        private final float[] y = new float[95];
-        private final float[] size = new float[95];
-        private final float[] speed = new float[95];
+        private final float[] x = new float[125];
+        private final float[] y = new float[125];
+        private final float[] size = new float[125];
+        private final float[] speed = new float[125];
+        private final float[] phase = new float[125];
         private final long startedAt = System.currentTimeMillis();
-        private final android.graphics.RectF starRect = new android.graphics.RectF();
+        private final Handler animationHandler = new Handler(Looper.getMainLooper());
+        private boolean animationRunning = false;
+
         private final Runnable animator = new Runnable() {
             @Override public void run() {
+                if (!isVisible()) {
+                    animationRunning = false;
+                    return;
+                }
                 invalidateSelf();
-                scheduleSelf(this, System.currentTimeMillis() + 42);
+                animationHandler.postDelayed(this, 32L);
             }
         };
 
@@ -93,39 +100,77 @@ public class NativeHomeActivity extends Activity {
             for (int i = 0; i < x.length; i++) {
                 x[i] = random.nextFloat();
                 y[i] = random.nextFloat();
-                size[i] = 0.7f + random.nextFloat() * 1.7f;
-                speed[i] = 0.004f + random.nextFloat() * 0.012f;
+                size[i] = 0.8f + random.nextFloat() * 2.0f;
+                speed[i] = 0.018f + random.nextFloat() * 0.035f;
+                phase[i] = random.nextFloat() * 6.28318f;
             }
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(backgroundColor == Color.rgb(15, 23, 42)
-                    ? Color.rgb(165, 180, 252) : Color.rgb(99, 102, 241));
+                    ? Color.rgb(199, 210, 254) : Color.rgb(79, 70, 229));
+        }
+
+        private void startAnimation() {
+            if (animationRunning || !isVisible()) return;
+            animationRunning = true;
+            animationHandler.removeCallbacks(animator);
+            animationHandler.post(animator);
+        }
+
+        private void stopAnimation() {
+            animationRunning = false;
+            animationHandler.removeCallbacks(animator);
         }
 
         @Override public void draw(Canvas canvas) {
             android.graphics.Rect bounds = getBounds();
             if (bounds.isEmpty()) return;
+
             canvas.drawColor(backgroundColor);
-            float width = bounds.width(), height = bounds.height();
+            float width = bounds.width();
+            float height = bounds.height();
             float elapsed = (System.currentTimeMillis() - startedAt) / 1000f;
+
+            // Three visual depth layers: distant stars, mid stars and foreground stars.
             for (int i = 0; i < x.length; i++) {
-                float py = (y[i] + elapsed * speed[i]) % 1f;
-                float twinkle = 0.45f + 0.55f * (float)Math.abs(Math.sin(elapsed * (1.0 + speed[i] * 80) + i));
-                paint.setAlpha((int)(38 + twinkle * 105));
-                float radius = size[i] * (0.75f + twinkle * 0.35f);
-                canvas.drawCircle(bounds.left + x[i] * width, bounds.top + py * height, radius, paint);
+                float layerSpeed = speed[i] * (i < 45 ? 0.48f : (i < 90 ? 0.78f : 1.0f));
+                float py = (y[i] + elapsed * layerSpeed) % 1f;
+                float twinkle = 0.35f + 0.65f
+                        * (float) Math.abs(Math.sin(elapsed * (1.4f + phase[i] * 0.35f) + phase[i]));
+                int baseAlpha = i < 45 ? 75 : (i < 90 ? 115 : 155);
+                paint.setAlpha((int) (baseAlpha * twinkle));
+                float radius = size[i] * (0.7f + twinkle * 0.65f);
+                float px = bounds.left + x[i] * width;
+                float drawY = bounds.top + py * height;
+                canvas.drawCircle(px, drawY, radius, paint);
+                if (i >= 90 && twinkle > 0.82f) {
+                    paint.setAlpha((int) (105 * twinkle));
+                    canvas.drawCircle(px, drawY, radius * 2.2f, paint);
+                }
             }
             paint.setAlpha(255);
-            scheduleSelf(animator, System.currentTimeMillis() + 42);
         }
 
-        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }
-        @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); invalidateSelf(); }
+        @Override public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) {
+            paint.setColorFilter(filter);
+            invalidateSelf();
+        }
+
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
-        @Override protected void onBoundsChange(android.graphics.Rect bounds) { invalidateSelf(); }
+
+        @Override protected void onBoundsChange(android.graphics.Rect bounds) {
+            invalidateSelf();
+            startAnimation();
+        }
+
         @Override public boolean setVisible(boolean visible, boolean restart) {
             boolean changed = super.setVisible(visible, restart);
-            if (visible) scheduleSelf(animator, System.currentTimeMillis() + 42);
-            else unscheduleSelf(animator);
+            if (visible) startAnimation();
+            else stopAnimation();
             return changed;
         }
     }
