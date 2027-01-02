@@ -109,7 +109,7 @@ private int selectedPage = 0; // 0 Dashboard, 1 Create Quiz, 2 Your Learning
 
     // ================= EXAMIFY SOUND SYSTEM =================
     private static final String MUSIC_URL =
-            "https://raw.githubusercontent.com/mzt122644-byte/ExamifyAI-Android/main/examify_ai_music.ogg";
+            "https://raw.githubusercontent.com/mzt122644-byte/ExamifyAI-Android/main/examify_ai_music_new.ogg";
     private static final String MUSIC_FILE_NAME = "examify_ai_background.ogg";
     private MediaPlayer ambientMusicPlayer;
     private boolean musicDownloadInProgress = false;
